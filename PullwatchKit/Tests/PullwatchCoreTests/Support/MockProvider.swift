@@ -51,6 +51,7 @@ actor MockProvider: PRProvider {
     private var reviewList: [String: PRReviews] = [:]
     /// Per aanroep van `reviews(of:)` de dedupKeys die gevraagd werden.
     private(set) var reviewRequests: [[String]] = []
+    private var reviewError: ProviderError?
 
     private var unreadQueues: Set<String> = []
     private var exits = MergeQueueExits()
@@ -84,6 +85,8 @@ actor MockProvider: PRProvider {
     func set(checks: [String: PRChecks]) { checkList = checks }
     /// Wat `reviews(of:)` geeft, per dedupKey.
     func set(reviews: [String: PRReviews]) { reviewList = reviews }
+    /// Fout die `reviews(of:)` gooit.
+    func set(reviewError: ProviderError?) { self.reviewError = reviewError }
     func set(userId: String) { self.userId = userId }
     /// Wat `branches(in:unchanged:)` geeft.
     func set(branchFetch: BranchFetch) { self.branchFetch = branchFetch }
@@ -199,6 +202,7 @@ actor MockProvider: PRProvider {
 
     func reviews(of pullRequests: [PullRequest]) async throws -> [String: PRReviews] {
         reviewRequests.append(pullRequests.map(\.dedupKey))
+        if let reviewError { throw reviewError }
         return reviewList.filter { key, _ in pullRequests.contains { $0.dedupKey == key } }
     }
 

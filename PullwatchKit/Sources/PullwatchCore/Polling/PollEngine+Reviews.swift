@@ -21,11 +21,17 @@ extension PollEngine {
     }
 
     /// Vergelijkt de opgehaalde reviews met de bewaarde `ReviewMark` en geeft wat nieuw is. Geen
-    /// mark, of een mark die ouder is dan drie pollrondes (de repo stond tussendoor uit), seedt
-    /// stil. Een goedkeuring in dezelfde poll als "klaar" geeft alleen "klaar"; wie in deze poll
+    /// mark seedt stil. Een goedkeuring in dezelfde poll als "klaar" geeft alleen "klaar"; wie in deze poll
     /// ook een goedkeuring of gevraagde wijzigingen gaf, telt niet mee als reactie (de samenvatting
     /// van een review). `.needsPermission` laat de mark staan.
-    func handleReviews(_ fetched: Fetched, at t: Date, interval: TimeInterval) -> [ReviewEvent] {
+    func handleReviews(_ fetched: Fetched, account: Account, at t: Date) -> [ReviewEvent] {
+        // Marks bestaan alleen voor PR's uit de selectie van de laatste geslaagde poll: de rest
+        // (repo uit, draft, gesloten, buiten de limiet, schakelaar uit) vergeet, zodat een latere
+        // terugkeer stil seedt in plaats van een oud verschil te melden.
+        if let selection = fetched.reviewSelection {
+            let prefix = "\(account.id.uuidString):"
+            state.reviews = state.reviews.filter { !$0.key.hasPrefix(prefix) || selection.contains($0.key) }
+        }
         var events: [ReviewEvent] = []
         let open = Dictionary(fetched.pullRequests.map { ($0.dedupKey, $0) }, uniquingKeysWith: { first, _ in first })
         let userId = fetched.userId.lowercased()
@@ -47,7 +53,7 @@ extension PollEngine {
                     at: t
                 )
             }
-            guard let mark, t.timeIntervalSince(mark.at) <= 3 * interval else { continue }
+            guard let mark else { continue }
 
             let newApprovers = new.approvedBy.filter { !mark.approvedBy.contains($0.id) }
             let newRequesters = new.changesRequestedBy.filter { !mark.changesRequestedBy.contains($0.id) }

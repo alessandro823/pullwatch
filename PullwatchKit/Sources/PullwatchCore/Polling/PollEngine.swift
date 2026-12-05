@@ -82,6 +82,9 @@ public actor PollEngine {
         let checks: [String: (revision: String?, checks: PRChecks)]
         /// Net opgehaalde reviews van eigen open PR's, per dedupKey.
         let reviews: [String: PRReviews]
+        /// De dedupKeys waarvan deze poll de reviews vroeg; `nil` als het ophalen mislukte (de marks
+        /// blijven dan staan).
+        let reviewSelection: Set<String>?
         /// De lijst van de dienst (`listRepos()`) als de tags die deze poll ophaalden; de
         /// branch-poll die erna komt gebruikt hem opnieuw (`pollBranches`).
         let listedRepos: [String]?
@@ -339,7 +342,7 @@ public actor PollEngine {
                     let checks = handleChecks(fetched, includeOwn: checksForOwnPullRequests, at: t)
                     result.checks.merge(checks.all) { _, new in new }
                     result.failedChecks += checks.failed
-                    result.reviewEvents += handleReviews(fetched, at: t, interval: interval)
+                    result.reviewEvents += handleReviews(fetched, account: job.account, at: t)
                     // Een PR waarvan de rij niet te lezen was houdt in de geschiedenis wat hij had.
                     for pr in fetched.pullRequests where !fetched.unreadMergeQueues.contains(pr.dedupKey) {
                         result.mergeQueues[pr.dedupKey] = .some(pr.mergeQueue)

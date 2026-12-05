@@ -148,17 +148,41 @@ import PullwatchTestSupport
         await provider.set(pullRequests: [pr])
         await provider.set(reviews: [pr.dedupKey: state()])
         _ = await poll(engine)
-        // Een tijd uit: de PR komt niet in de selectie, de mark wordt niet ververst.
-        for _ in 0..<5 {
-            clock.advance(120)
-            _ = await poll(engine, account: account(reviews: false))
-        }
+        // Eén poll met de schakelaar uit: de mark verdwijnt.
+        clock.advance(120)
+        _ = await poll(engine, account: account(reviews: false))
         await provider.set(reviews: [pr.dedupKey: state(approved: [mona], comments: [comment("c1", by: mona)])])
         clock.advance(120)
-        let result = await poll(engine)
-        #expect(result.reviewEvents.isEmpty)
-        clock.advance(120)
+        #expect(await poll(engine).reviewEvents.isEmpty)
         await provider.set(reviews: [pr.dedupKey: state(approved: [mona, lisa], comments: [comment("c1", by: mona)])])
+        clock.advance(120)
+        #expect(await poll(engine).reviewEvents.map(\.kind) == [.approved])
+    }
+
+    @Test func `Long gap keeps notifying`() async {
+        let result = await {
+            let engine = makeEngine()
+            await provider.set(pullRequests: [pr])
+            await provider.set(reviews: [pr.dedupKey: state()])
+            _ = await poll(engine)
+            await provider.set(reviews: [pr.dedupKey: state(approved: [mona])])
+            clock.advance(24 * 3600)
+            return await poll(engine)
+        }()
+        #expect(result.reviewEvents.map(\.kind) == [.approved])
+    }
+
+    @Test func `Failed fetch keeps the marks`() async {
+        let engine = makeEngine()
+        await provider.set(pullRequests: [pr])
+        await provider.set(reviews: [pr.dedupKey: state()])
+        _ = await poll(engine)
+        await provider.set(reviewError: .network("down"))
+        clock.advance(120)
+        _ = await poll(engine)
+        await provider.set(reviewError: nil)
+        await provider.set(reviews: [pr.dedupKey: state(approved: [mona])])
+        clock.advance(120)
         #expect(await poll(engine).reviewEvents.map(\.kind) == [.approved])
     }
 
@@ -196,9 +220,11 @@ import PullwatchTestSupport
         let engine = makeEngine()
         let result = await run(state(approved: [mona]), then: .needsPermission, engine: engine)
         #expect(result.reviewEvents.isEmpty)
-        await provider.set(reviews: [pr.dedupKey: state(approved: [mona])])
+        await provider.set(reviews: [pr.dedupKey: state(approved: [mona, lisa])])
         clock.advance(120)
-        #expect(await poll(engine).reviewEvents.isEmpty)
+        let next = await poll(engine)
+        #expect(next.reviewEvents.map(\.kind) == [.approved])
+        #expect(next.reviewEvents.first?.people == ["Lisa"])
     }
 
     @Test func `Marks survive a restart`() async throws {

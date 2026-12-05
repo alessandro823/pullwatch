@@ -63,6 +63,7 @@ extension PollEngine {
                 coAuthors: details.coAuthors,
                 checks: details.checks,
                 reviews: details.reviews,
+                reviewSelection: details.reviewSelection,
                 listedRepos: tags.listed
             ))
         } catch let error as ProviderError {
@@ -159,7 +160,8 @@ extension PollEngine {
     ) async -> (
         coAuthors: [String: (revision: String?, people: [Person])],
         checks: [String: (revision: String?, checks: PRChecks)],
-        reviews: [String: PRReviews]
+        reviews: [String: PRReviews],
+        reviewSelection: Set<String>?
     ) {
         let candidates = open.sorted(by: readyFirst) + synced.sorted(by: readyFirst)
         var seen: Set<String> = []
@@ -181,7 +183,8 @@ extension PollEngine {
             }
             .prefix(checkLimit))
         let forReviews = fetchReviews ? reviewCandidates(open: open, settings: settings, userId: userId) : []
-        guard !forCoAuthors.isEmpty || !forChecks.isEmpty || !forReviews.isEmpty else { return ([:], [:], [:]) }
+        let selection = Set(forReviews.map(\.dedupKey))
+        guard !forCoAuthors.isEmpty || !forChecks.isEmpty || !forReviews.isEmpty else { return ([:], [:], [:], selection) }
         var wanted: [PullRequest] = []
         var keys: Set<String> = []
         for pr in forCoAuthors + forChecks + forReviews where keys.insert(pr.dedupKey).inserted { wanted.append(pr) }
@@ -201,10 +204,11 @@ extension PollEngine {
                 if let value = found.checks[pr.dedupKey] { checks[pr.dedupKey] = (pr.revision, value) }
             }
             let reviews = found.reviews.filter { key, _ in forReviews.contains { $0.dedupKey == key } }
-            return (coAuthors, checks, reviews)
+            return (coAuthors, checks, reviews, selection)
         } catch {
             logger.notice("co-auteurs, checks en reviews ophalen mislukt: \(error.localizedDescription)")
-            return ([:], [:], [:])
+            // Mislukt: de reviewmarks blijven (nil), ook als de selectie leeg was omdat de schakelaar uit staat.
+            return ([:], [:], [:], fetchReviews ? nil : [])
         }
     }
 
