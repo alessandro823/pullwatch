@@ -545,24 +545,47 @@
       }
     },
     "%@ keurde goed": {
-      "comment": "Meldingstitel; namen van wie een eigen PR goedkeurde",
+      "comment": "Meldingstitel; naam van wie een eigen PR goedkeurde",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ approved"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ hat genehmigt"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Approved"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ a approuvé"
+          }
+        }
+      }
+    },
+    "%@ keurden goed": {
+      "comment": "Meldingstitel; namen van twee of meer mensen die een eigen PR goedkeurden",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Approved"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haben genehmigt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ont approuvé"
           }
         }
       }
@@ -865,24 +888,47 @@
       }
     },
     "%@ vraagt wijzigingen": {
-      "comment": "Meldingstitel; namen van wie wijzigingen vraagt op een eigen PR",
+      "comment": "Meldingstitel; naam van wie wijzigingen vraagt op een eigen PR",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ requested changes"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ bittet um Änderungen"
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Requested Changes"
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ demande des modifications"
+          }
+        }
+      }
+    },
+    "%@ vragen wijzigingen": {
+      "comment": "Meldingstitel; namen van twee of meer mensen die wijzigingen vragen op een eigen PR",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Requested Changes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bitten um Änderungen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ demandent des modifications"
           }
         }
       }
@@ -1920,62 +1966,6 @@
     "%lld nieuwe comments van %@": {
       "comment": "Meldingstitel; aantal nieuwe comments op een eigen PR en de namen van wie ze schreef",
       "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@ van %2$@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Nieuwe comment"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg nieuwe comments"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@ from %2$@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "New comment"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "%arg new comments"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -2004,6 +1994,34 @@
             }
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@ from %2$@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "New Comment"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg New Comments"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "fr": {
           "stringUnit": {
             "state": "translated",
@@ -2025,6 +2043,34 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg nouveaux commentaires"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@ van %2$@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Nieuwe comment"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg nieuwe comments"
                     }
                   }
                 }
@@ -2909,22 +2955,76 @@
     "%lld pull requests goedgekeurd": {
       "comment": "Meldingstitel; aantal eigen PR's in één repo die zijn goedgekeurd",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld pull requests approved"
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Request genehmigt"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Requests genehmigt"
+                }
+              }
+            }
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Pull Requests genehmigt"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Request Approved"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Requests Approved"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld pull requests approuvées"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull request approuvée"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull requests approuvées"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull request goedgekeurd"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull requests goedgekeurd"
+                }
+              }
+            }
           }
         }
       }
@@ -2932,22 +3032,76 @@
     "%lld pull requests klaar om te mergen": {
       "comment": "Meldingstitel; aantal eigen PR's in één repo die klaar zijn om te mergen",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld pull requests ready to merge"
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Request bereit zum Mergen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Requests bereit zum Mergen"
+                }
+              }
+            }
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Pull Requests bereit zum Mergen"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Request Ready to Merge"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Pull Requests Ready to Merge"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld pull requests prêtes à fusionner"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull request prête à être fusionnée"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull requests prêtes à être fusionnées"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull request klaar om te mergen"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pull requests klaar om te mergen"
+                }
+              }
+            }
           }
         }
       }
@@ -4655,44 +4809,44 @@
     "Alle reviews op je PR's in %@ volgen": {
       "comment": "Gebruiker of organisatie",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow reviews on your PRs in %@"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reviews zu deinen PRs in %@ folgen"
+            "value": "Allen Reviews zu deinen PRs in %@ folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow all reviews on your PRs in %@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suivre les revues de vos PR dans %@"
+            "value": "Suivre toutes les revues de vos PR dans %@"
           }
         }
       }
     },
     "Alle reviews op je PR's in de andere repositories volgen": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow reviews on your PRs in all other repositories"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reviews zu deinen PRs in den anderen Repositories folgen"
+            "value": "Allen Reviews zu deinen PRs in den anderen Repositorys folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow all reviews on your PRs in the other repositories"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suivre les revues de vos PR dans les autres dépôts"
+            "value": "Suivre toutes les revues de vos PR dans les autres dépôts"
           }
         }
       }
@@ -6686,16 +6840,16 @@
     },
     "Comments op je eigen pull requests": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comments on your own pull requests"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Kommentare zu deinen eigenen Pull Requests"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comments on your own pull requests"
           }
         },
         "fr": {
@@ -8051,22 +8205,22 @@
     },
     "Een melding als een open pull request van jou genoeg goedkeuringen en geslaagde checks heeft": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Mitteilung, wenn einer deiner offenen Pull Requests genug Genehmigungen und bestandene Checks hat"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A notification when one of your open pull requests has enough approvals and passing checks"
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Mitteilung, wenn eine deiner offenen Pull Requests genug Genehmigungen und bestandene Checks hat"
-          }
-        },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une notification quand une de vos pull requests ouvertes a assez d'approbations et que ses checks réussissent"
+            "value": "Une notification quand une de vos pull requests ouvertes a assez d’approbations et que ses checks réussissent"
           }
         }
       }
@@ -8093,24 +8247,24 @@
         }
       }
     },
-    "Een melding als iemand op je eigen PR reageert, hem goedkeurt of wijzigingen vraagt, en als hij klaar is om te completen": {
+    "Een melding als iemand op je eigen PR reageert, hem goedkeurt of wijzigingen vraagt, en als hij klaar is om te mergen (in Azure DevOps heet dat completen)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A notification when someone comments on your own PR, approves it or requests changes, and when it is ready to complete"
+            "value": "A notification when someone comments on your own PR, approves it or requests changes, and when it is ready to merge (Azure DevOps calls that completing)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Mitteilung, wenn jemand deine eigene PR kommentiert, genehmigt oder Änderungen anfordert, und wenn sie bereit zum Abschließen ist"
+            "value": "Eine Mitteilung, wenn jemand deinen eigenen PR kommentiert, genehmigt oder Änderungen anfordert, und wenn er bereit zum Mergen ist (in Azure DevOps heißt das „completen“)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une notification quand quelqu'un commente votre propre PR, l'approuve ou demande des modifications, et quand elle est prête à être complétée"
+            "value": "Une notification quand quelqu’un commente votre propre PR, l’approuve ou demande des modifications, et quand elle est prête à être fusionnée (Azure DevOps appelle cela « completing »)"
           }
         }
       }
@@ -10730,16 +10884,16 @@
     },
     "Goedkeuringen van je eigen pull requests": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Approvals of your own pull requests"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Genehmigungen deiner eigenen Pull Requests"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approvals of your own pull requests"
           }
         },
         "fr": {
@@ -11916,16 +12070,16 @@
     },
     "Je eigen pull request is klaar om te mergen": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein eigener Pull Request ist bereit zum Mergen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your own pull request is ready to merge"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine eigene Pull Request ist bereit zum Mergen"
           }
         },
         "fr": {
@@ -12386,16 +12540,16 @@
     "Klaar om te mergen": {
       "comment": "Meldingstitel; een eigen PR heeft genoeg goedkeuringen en geslaagde checks",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready to merge"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Bereit zum Mergen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to Merge"
           }
         },
         "fr": {
@@ -13922,16 +14076,16 @@
     },
     "Melding bij reviews op je PR's": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notification for reviews on your PRs"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Mitteilung bei Reviews zu deinen PRs"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification for reviews on your PRs"
           }
         },
         "fr": {
@@ -14828,22 +14982,76 @@
     "Nieuwe comments op %lld pull requests": {
       "comment": "Meldingstitel; aantal eigen PR's in één repo met nieuwe comments",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New comments on %lld pull requests"
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Neue Kommentare zu %lld Pull Request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Neue Kommentare zu %lld Pull Requests"
+                }
+              }
+            }
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Kommentare zu %lld Pull Requests"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "New Comments on %lld Pull Request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "New Comments on %lld Pull Requests"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouveaux commentaires sur %lld pull requests"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nouveaux commentaires sur %lld pull request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nouveaux commentaires sur %lld pull requests"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nieuwe comments op %lld pull request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nieuwe comments op %lld pull requests"
+                }
+              }
+            }
           }
         }
       }
@@ -19808,13 +20016,13 @@
     },
     "Reviews": {
       "localizations": {
-        "en": {
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Reviews"
           }
         },
-        "de": {
+        "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Reviews"
@@ -19831,16 +20039,16 @@
     "Reviews op je PR's in %@ volgen": {
       "comment": "Repo",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow reviews on your PRs in %@"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Reviews zu deinen PRs in %@ folgen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow reviews on your PRs in %@"
           }
         },
         "fr": {
@@ -23798,38 +24006,92 @@
     "Wijzigingen gevraagd op %lld pull requests": {
       "comment": "Meldingstitel; aantal eigen PR's in één repo waarop wijzigingen zijn gevraagd",
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Changes requested on %lld pull requests"
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Änderungen zu %lld Pull Request angefordert"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Änderungen zu %lld Pull Requests angefordert"
+                }
+              }
+            }
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Änderungen zu %lld Pull Requests angefordert"
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Changes Requested on %lld Pull Request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Changes Requested on %lld Pull Requests"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifications demandées sur %lld pull requests"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Modifications demandées sur %lld pull request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Modifications demandées sur %lld pull requests"
+                }
+              }
+            }
+          }
+        },
+        "nl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Wijzigingen gevraagd op %lld pull request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Wijzigingen gevraagd op %lld pull requests"
+                }
+              }
+            }
           }
         }
       }
     },
     "Wijzigingen gevraagd op je eigen pull requests": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Changes requested on your own pull requests"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Angeforderte Änderungen zu deinen eigenen Pull Requests"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes requested on your own pull requests"
           }
         },
         "fr": {

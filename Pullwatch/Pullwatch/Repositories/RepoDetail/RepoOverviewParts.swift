@@ -188,14 +188,16 @@ struct PullRequestRow: View {
     }
 }
 
-/// Volgen (PR's, tags, branches, gemerged) en per soort de melding, direct opgeslagen; met dezelfde regels
+/// Volgen (PR's, tags, branches, gemerged, reviews) en per soort de melding, direct opgeslagen; met dezelfde regels
 /// als de lijst in Instellingen (gemerged hoort bij de PR's).
 struct RepoWatchSection: View {
     @Binding var watch: WatchSet
+    /// De dienst van het account: bepaalt welke soorten er te volgen zijn.
+    let provider: ProviderKind
 
     var body: some View {
         Section {
-            ForEach(WatchKind.allCases) { kind in
+            ForEach(WatchKind.available(for: provider)) { kind in
                 WatchRow(
                     title: kind.columnTitle, follow: $watch[follows: kind], notify: $watch[notifies: kind],
                     hasNotification: kind.hasNotification

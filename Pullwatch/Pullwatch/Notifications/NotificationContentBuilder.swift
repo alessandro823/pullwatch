@@ -405,22 +405,27 @@ struct NotificationContentBuilder {
         String(localized: "\(counts.failed) van \(counts.total) checks mislukt", bundle: bundle, comment: "Melding; aantal mislukte checks, totaal")
     }
 
-    /// Uit welke rij de PR ging zonder te mergen.
+    /// De titel van een reviewmelding op een eigen PR; het werkwoord volgt het aantal mensen.
     private func reviewTitle(_ event: ReviewEvent) -> String {
         let names = event.people.formatted(.list(type: .and))
         switch event.kind {
         case .ready:
             return String(localized: "Klaar om te mergen", bundle: bundle, comment: "Meldingstitel; een eigen PR heeft genoeg goedkeuringen en geslaagde checks")
         case .changesRequested:
-            return String(localized: "\(names) vraagt wijzigingen", bundle: bundle, comment: "Meldingstitel; namen van wie wijzigingen vraagt op een eigen PR")
+            return event.people.count > 1
+                ? String(localized: "\(names) vragen wijzigingen", bundle: bundle, comment: "Meldingstitel; namen van twee of meer mensen die wijzigingen vragen op een eigen PR")
+                : String(localized: "\(names) vraagt wijzigingen", bundle: bundle, comment: "Meldingstitel; naam van wie wijzigingen vraagt op een eigen PR")
         case .approved:
-            return String(localized: "\(names) keurde goed", bundle: bundle, comment: "Meldingstitel; namen van wie een eigen PR goedkeurde")
+            return event.people.count > 1
+                ? String(localized: "\(names) keurden goed", bundle: bundle, comment: "Meldingstitel; namen van twee of meer mensen die een eigen PR goedkeurden")
+                : String(localized: "\(names) keurde goed", bundle: bundle, comment: "Meldingstitel; naam van wie een eigen PR goedkeurde")
         case .comments:
             let count = event.count
             return String(localized: "\(count) nieuwe comments van \(names)", bundle: bundle, comment: "Meldingstitel; aantal nieuwe comments op een eigen PR en de namen van wie ze schreef")
         }
     }
 
+    /// Uit welke rij de PR ging zonder te mergen.
     private func leftQueueTitle(_ kind: MergeQueueEntry.Kind) -> String {
         switch kind {
         case .mergeQueue: String(localized: "Uit de merge queue zonder te mergen", bundle: bundle, comment: "Meldingstitel; een open PR ging uit de merge queue (GitHub, Bitbucket) zonder te mergen")
