@@ -90,7 +90,13 @@ final class AppModel {
         agents.onApprovalAnswered = { clientName in
             notifier.removeDelivered(identifiers: [NotificationContentBuilder.agentApprovalIdentifier(clientName)])
         }
-        history.didChangeHistory = { overview.recomputeRepoSummaries() }
+        history.didChangeHistory = { change in
+            // Gelezen of ongelezen raakt de repo-samenvattingen niet, alleen de tellers.
+            switch change {
+            case .items: overview.recomputeRepoSummaries()
+            case .readState: overview.recomputeSidebar()
+            }
+        }
         versions.didChangeReport = { overview.recomputeRepoSummaries() }
         versions.didChangeSeenPackages = { overview.recomputeSidebar() }
     }

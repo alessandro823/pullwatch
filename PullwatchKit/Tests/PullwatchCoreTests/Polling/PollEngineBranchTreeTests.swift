@@ -48,6 +48,26 @@ import PullwatchTestSupport
 
     func c(_ ahead: Int, _ behind: Int) -> BranchComparison { BranchComparison(ahead: ahead, behind: behind) }
 
+    /// De app vraagt de boom elke tick; alleen een veranderde boom gaat naar de main thread.
+    @Test func `Trees come again only after they changed`() async throws {
+        let h = Harness()
+        await h.set([head("main", "m1", minutesAgo: 60), head("feature/x", "x1")])
+        await h.provider.set(comparisons: ["m1...x1": c(2, 0)])
+        _ = await h.poll(account)
+
+        let first = try #require(await h.engine.branchTrees(ifChangedSince: nil))
+        #expect(first.trees.count == 1)
+        #expect(await h.engine.branchTrees(ifChangedSince: first.revision) == nil)
+
+        await h.set([head("main", "m1", minutesAgo: 60), head("feature/x", "x2")])
+        await h.provider.set(comparisons: ["m1...x2": c(3, 0)])
+        _ = await h.nextPoll(account)
+
+        let second = try #require(await h.engine.branchTrees(ifChangedSince: first.revision))
+        #expect(second.revision != first.revision)
+        #expect(second.trees.first?.branches["feature/x"]?.sha == "x2")
+    }
+
     @Test func `A branch from main hangs under main with its distance`() async throws {
         let h = Harness()
         await h.set([head("main", "m1", minutesAgo: 60), head("feature/x", "x1")])
