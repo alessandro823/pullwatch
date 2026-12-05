@@ -175,8 +175,9 @@ struct PackagesView: View {
             searchText = search
             router.packagesSearch = nil
         }
-        .onChange(of: versions.versionReport?.checkedAt) {
-            // Nieuwe check terwijl je kijkt: wat nu nieuw is houdt zijn stip tot je terugkomt.
+        .onChange(of: versions.packageSummaries) {
+            // Nieuwe packages terwijl je kijkt (na een check, of vlak na het opstarten: ze worden
+            // op de achtergrond uitgerekend): wat nu nieuw is houdt zijn stip tot je terugkomt.
             versions.markPackagesSeen()
         }
         .onChange(

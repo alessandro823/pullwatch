@@ -2,9 +2,13 @@ public import Foundation
 
 public struct JSONFileStore<Value: Codable & Sendable>: Sendable {
     public let url: URL
+    /// Zonder opmaak en volgorde: veel sneller te schrijven, en even goed te lezen. Voor de grote
+    /// bestanden die niemand met de hand bewerkt; config.json blijft opgemaakt.
+    public let compact: Bool
 
-    public init(url: URL) {
+    public init(url: URL, compact: Bool = false) {
         self.url = url
+        self.compact = compact
     }
 
     /// Geeft `nil` als het bestand niet bestaat.
@@ -20,7 +24,7 @@ public struct JSONFileStore<Value: Codable & Sendable>: Sendable {
             withIntermediateDirectories: true
         )
         let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.outputFormatting = compact ? [] : [.prettyPrinted, .sortedKeys]
         try encoder.encode(value).write(to: url, options: .atomic)
     }
 }

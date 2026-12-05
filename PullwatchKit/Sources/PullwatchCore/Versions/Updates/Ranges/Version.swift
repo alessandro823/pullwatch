@@ -34,21 +34,24 @@ public struct Version: Comparable, Hashable, Sendable, CustomStringConvertible {
             rest = rest[..<plus]
         }
         var epoch = 0
-        if let match = rest.prefixMatch(of: /(\d+)!/) {
-            guard let value = Int(match.output.1) else { return nil }
+        let epochDigits = rest.leadingDigits
+        if !epochDigits.isEmpty, epochDigits.endIndex != rest.endIndex, rest[epochDigits.endIndex] == "!" {
+            guard let value = Int(epochDigits) else { return nil }
             epoch = value
-            rest = rest[match.range.upperBound...]
+            rest = rest[rest.index(after: epochDigits.endIndex)...]
         }
-        guard let match = rest.prefixMatch(of: /\d+(?:\.\d+)*/) else { return nil }
-        let release = match.output.split(separator: ".").compactMap { Int($0) }
-        guard release.count == match.output.split(separator: ".").count else { return nil }
-        let tail = rest[match.range.upperBound...]
+        let releaseText = rest.leadingDottedDigits
+        guard !releaseText.isEmpty else { return nil }
+        let release = releaseText.split(separator: ".").compactMap { Int($0) }
+        guard release.count == releaseText.split(separator: ".").count else { return nil }
+        let tail = rest[releaseText.endIndex...]
 
         var post: Int?
         var dev: Int?
         var tokens = Version.tokens(tail)
-        if implicitPostRelease, let m = tail.wholeMatch(of: /-(\d+)/) {
-            post = Int(m.output.1)
+        if implicitPostRelease, tail.first == "-", case let digits = tail.dropFirst(),
+           !digits.isEmpty, digits.leadingDigits.count == digits.count {
+            post = Int(digits)
             tokens = []
         }
         // Een "dev" aan het eind, eventueel met nummer, is een ontwikkelrelease.

@@ -142,9 +142,9 @@ struct PartialVersion {
             if let first = rest.first, wildcards.contains(first) {
                 parts.append(nil)
                 rest = rest.dropFirst()
-            } else if let digits = rest.prefixMatch(of: /\d+/), let value = Int(digits.output) {
+            } else if case let digits = rest.leadingDigits, !digits.isEmpty, let value = Int(digits) {
                 parts.append(value)
-                rest = rest[digits.range.upperBound...]
+                rest = rest[digits.endIndex...]
             } else {
                 break
             }
@@ -200,12 +200,33 @@ extension VersionRange {
     /// Spaties tussen een operator en zijn versie weg (">= 1.2" → ">=1.2"), zodat een spatie
     /// daarna alleen nog voorwaarden scheidt.
     static func joiningOperators(_ text: String) -> String {
-        text.replacing(/(===|==|!=|~=|~>|>=|<=|<>|\^|~|>|<|=)\s+/) { $0.output.1 }
+        var result = ""
+        var rest = Substring(text)
+        while let first = rest.first {
+            // De eerste operator (in deze volgorde) met witruimte erna.
+            let joined = Self.joinedOperators.first { op in
+                rest.hasPrefix(op) && rest.dropFirst(op.count).first?.isWhitespace == true
+            }
+            if let joined {
+                result += joined
+                rest = rest.dropFirst(joined.count).drop(while: \.isWhitespace)
+            } else {
+                result.append(first)
+                rest = rest.dropFirst()
+            }
+        }
+        return result
     }
+
+    private static let joinedOperators = ["===", "==", "!=", "~=", "~>", ">=", "<=", "<>", "^", "~", ">", "<", "="]
 
     /// "a - b" als hyphen-bereik; nil voor iets anders.
     static func hyphen(_ text: String) -> (from: String, to: String)? {
-        text.trimmingCharacters(in: .whitespaces).wholeMatch(of: /(\S+)\s+-\s+(\S+)/).map { (String($0.output.1), String($0.output.2)) }
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard trimmed.first?.isWhitespace == false, trimmed.last?.isWhitespace == false else { return nil }
+        let words = trimmed.split(whereSeparator: \.isWhitespace)
+        guard words.count == 3, words[1] == "-" else { return nil }
+        return (String(words[0]), String(words[2]))
     }
 
     /// Caret zoals npm, Cargo en Poetry hem lezen: de eerste deel dat niet 0 is, blijft gelijk.

@@ -140,7 +140,9 @@ enum RuntimeRequirement {
         case "ruby", "rubygems": return GemRequirement.parse(requirement)
         default:
             // Rust, Go en .NET: een minimum.
-            let text = requirement.replacing(/^\s*>=\s*/, with: "")
+            // Zonder regex: die zou bij elke aanroep opnieuw gebouwd worden.
+            let trimmed = requirement.drop(while: \.isWhitespace)
+            let text = trimmed.hasPrefix(">=") ? String(trimmed.dropFirst(2).drop(while: \.isWhitespace)) : requirement
             return Version(text).map { VersionRange([[VersionRange.Comparator(.greaterOrEqual, $0)]]) }
         }
     }

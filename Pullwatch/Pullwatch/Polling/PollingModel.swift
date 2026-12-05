@@ -33,6 +33,8 @@ final class PollingModel {
         let total: Int
     }
 
+    /// Het nummer van de boom die `branches.trees` nu toont (`PollEngine.branchTrees(ifChangedSince:)`).
+    @ObservationIgnored private var branchTreesRevision: Int?
     /// Lopende `tick()`s; de voortgang gaat pas weg als de laatste klaar is.
     @ObservationIgnored private var activePolls = 0
     @ObservationIgnored private var refreshSoon: Task<Void, Never>?
@@ -162,7 +164,7 @@ final class PollingModel {
 
     func tick() async {
         // De boom van de vorige keer, ook na een start, voordat de poll hem bijwerkt.
-        if branches.trees.isEmpty { branches.trees = await engine.branchTrees() }
+        if branches.trees.isEmpty { await refreshBranchTrees() }
         await notifications.refreshAuthorization()
         let accounts = config.pollableAccounts
         let retention = config.historyRetention
@@ -207,9 +209,17 @@ final class PollingModel {
         // Pas na de PR's en tags: een trage of mislukte branch-poll houdt die nooit op.
         let pushes = await engine.pollBranches(accounts: accounts, retention: config.historyRetention)
         branches.apply(pushes, retention: config.historyRetention, now: Date())
-        branches.trees = await engine.branchTrees()
+        await refreshBranchTrees()
         unreachableRepos = await engine.unreachableRepos()
         branchesCheckedAt = await engine.lastBranchCheck()
+    }
+
+    /// Zet de boom van Branches alleen als hij veranderde: hij is groot, en elke toewijzing
+    /// vergelijkt en tekent opnieuw op de main thread.
+    private func refreshBranchTrees() async {
+        guard let fresh = await engine.branchTrees(ifChangedSince: branchTreesRevision) else { return }
+        branchTreesRevision = fresh.revision
+        branches.trees = fresh.trees
     }
 
     private func updateRefetchProgress() async {

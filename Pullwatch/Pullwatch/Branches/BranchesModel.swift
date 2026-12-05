@@ -13,10 +13,10 @@ final class BranchesModel {
     /// Per gevolgde repo de branches met hun ouder en afstand; gezet na elke branch-poll.
     var trees: [RepoBranches] = []
 
-    @ObservationIgnored private let store: JSONFileStore<BranchLog>?
+    @ObservationIgnored private let store: DeferredFileStore<BranchLog>?
 
     /// `nil` houdt alles in het geheugen (tests).
-    init(store: JSONFileStore<BranchLog>?) {
+    init(store: DeferredFileStore<BranchLog>?) {
         self.store = store
         var initial = BranchLog()
         do {
@@ -29,9 +29,10 @@ final class BranchesModel {
 
     /// Voegt de pushes van een branch-poll toe, snoeit op de bewaartermijn en bewaart het resultaat.
     func apply(_ pushes: [BranchPush], retention: HistoryRetention, now: Date) {
-        mutate {
-            $0.add(pushes)
-            $0.prune(now: now, retention: retention)
+        mutate { log in
+            let added = log.add(pushes)
+            let pruned = log.prune(now: now, retention: retention)
+            return added || pruned
         }
     }
 
@@ -41,7 +42,11 @@ final class BranchesModel {
     }
 
     func removeAccount(_ id: UUID) {
-        mutate { $0.removeAccount(id) }
+        mutate { log in
+            let before = log.pushes.count
+            log.removeAccount(id)
+            return log.pushes.count != before
+        }
         trees.removeAll { $0.accountId == id }
     }
 
@@ -56,21 +61,16 @@ final class BranchesModel {
         NSWorkspace.shared.open(url)
     }
 
-    /// Past de log aan en bewaart hem alleen als er iets veranderde.
-    private func mutate(_ change: (inout BranchLog) -> Void) {
+    /// Past de log aan op één kopie en bewaart hem alleen als `change` zegt dat er iets
+    /// veranderde; zonder de hele log te vergelijken, want dat kost elke tick tijd.
+    private func mutate(_ change: (inout BranchLog) -> Bool) {
         var updated = log
-        change(&updated)
-        guard updated != log else { return }
+        guard change(&updated) else { return }
         log = updated
         save()
     }
 
     private func save() {
-        guard let store else { return }
-        do {
-            try store.save(log)
-        } catch {
-            logger.error("branches opslaan mislukt: \(error.localizedDescription)")
-        }
+        store?.schedule(log)
     }
 }

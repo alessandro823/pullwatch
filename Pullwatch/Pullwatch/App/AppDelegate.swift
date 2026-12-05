@@ -22,6 +22,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
+    /// Wat nog op de rustperiode van het opslaan wacht, gaat nu naar schijf.
+    func applicationWillTerminate(_ notification: Notification) {
+        if AppModel.isTestHost { return }
+        AppModel.shared.services.flushStores()
+    }
+
     /// De app opnieuw openen terwijl hij al draait (Finder, Spotlight, Launchpad, `open`)
     /// opent het hoofdvenster, of het welkomstvenster zolang er geen account is; anders gebeurt
     /// er zichtbaar niets en lijkt Pullwatch kapot.
