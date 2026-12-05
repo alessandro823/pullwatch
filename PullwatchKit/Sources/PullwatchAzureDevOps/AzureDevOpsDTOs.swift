@@ -88,6 +88,19 @@ struct PullRequestDTO: Decodable {
     let lastMergeSourceCommit: CommitRef?
     /// Wie auto-complete aanzette; ontbreekt als het uit staat.
     let autoCompleteSetBy: Identity?
+    let reviewers: [Reviewer]?
+    /// `succeeded`, `conflicts`, `rejectedByPolicy`, `failure`, `queued` of `notSet`.
+    let mergeStatus: String?
+
+    struct Reviewer: Decodable {
+        let id: String
+        let displayName: String
+        let uniqueName: String?
+        /// 10 goedgekeurd, 5 met opmerkingen, 0 geen, -5 wacht op de auteur, -10 afgewezen.
+        let vote: Int?
+        /// Een groep (team) in plaats van een persoon.
+        let isContainer: Bool?
+    }
 }
 
 /// Een commit van een PR, of los opgehaald voor het volledige bericht.
