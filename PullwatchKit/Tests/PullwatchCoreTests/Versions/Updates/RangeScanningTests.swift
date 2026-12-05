@@ -64,4 +64,25 @@ import Testing
         #expect(PartialVersion("1.2.3-beta.1")?.prerelease == "beta.1")
         #expect(PartialVersion("beta") == nil)
     }
+
+    @Test(arguments: [
+        ("^1.0", "1.5.0", true), ("^1.0", "2.0.0", false), ("1.0 || 2.0", "2.0.0", true),
+        ("1.0|2.0", "2.0.0", true), ("^1.0#abc", "1.2.0", true), ("^1.0@dev", "1.2.0-beta", true),
+        ("^1.0@stable", "1.2.0", true), ("^1.0", "1.2.0-beta", false),
+    ])
+    func `Composer constraints read as before`(constraint: String, version: String, contains: Bool) throws {
+        let range = try #require(ComposerConstraint.parse(constraint))
+        #expect(range.contains(version) == contains)
+    }
+
+    @Test func `A dev branch is no Composer range`() {
+        #expect(ComposerConstraint.parse("dev-main") == nil)
+        #expect(ComposerConstraint.parse("dev-main#abc123") == nil)
+    }
+
+    @Test(arguments: [(" >= 1.21", "1.22.0", true), (">=1.21", "1.20.0", false), ("1.21", "1.21.0", true), ("\t>=  8.0", "8.0.1", true)])
+    func `A minimum runtime reads with or without its operator`(requirement: String, version: String, contains: Bool) throws {
+        let range = try #require(RuntimeRequirement.range(runtime: "go", requirement: requirement))
+        #expect(range.contains(version) == contains)
+    }
 }
