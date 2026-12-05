@@ -245,10 +245,6 @@ final class HistoryModel {
     }
 
     private func save() {
-        do {
-            try services.historyStore.save(history)
-        } catch {
-            logger.error("history opslaan mislukt: \(error.localizedDescription)")
-        }
+        services.historyStore.schedule(history)
     }
 }

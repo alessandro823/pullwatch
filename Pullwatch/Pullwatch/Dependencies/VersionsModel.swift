@@ -253,11 +253,7 @@ final class VersionsModel {
     }
 
     private func save(_ report: VersionReport) {
-        do {
-            try services.versionStore.save(report)
-        } catch {
-            logger.error("versions opslaan mislukt: \(error.localizedDescription)")
-        }
+        services.versionStore.schedule(report)
     }
 
     /// Na een poll: repo's die gevolgd worden maar nog niet in het versierapport staan (net

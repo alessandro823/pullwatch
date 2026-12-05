@@ -13,10 +13,10 @@ final class BranchesModel {
     /// Per gevolgde repo de branches met hun ouder en afstand; gezet na elke branch-poll.
     var trees: [RepoBranches] = []
 
-    @ObservationIgnored private let store: JSONFileStore<BranchLog>?
+    @ObservationIgnored private let store: DeferredFileStore<BranchLog>?
 
     /// `nil` houdt alles in het geheugen (tests).
-    init(store: JSONFileStore<BranchLog>?) {
+    init(store: DeferredFileStore<BranchLog>?) {
         self.store = store
         var initial = BranchLog()
         do {
@@ -71,11 +71,6 @@ final class BranchesModel {
     }
 
     private func save() {
-        guard let store else { return }
-        do {
-            try store.save(log)
-        } catch {
-            logger.error("branches opslaan mislukt: \(error.localizedDescription)")
-        }
+        store?.schedule(log)
     }
 }

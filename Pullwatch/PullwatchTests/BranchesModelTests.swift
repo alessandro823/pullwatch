@@ -42,8 +42,9 @@ import Testing
     @Test func `The log is saved and read back`() throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "branches-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        let store = JSONFileStore<BranchLog>(url: url)
+        let store = DeferredFileStore(store: JSONFileStore<BranchLog>(url: url))
         BranchesModel(store: store).apply([push("a")], retention: .forever, now: now)
+        store.flush()
 
         #expect(BranchesModel(store: store).log.pushes.map(\.newSha) == ["a"])
     }
@@ -65,6 +66,8 @@ import Testing
         let model = BranchesModel(store: services.branchStore)
 
         model.apply([push("a")], retention: .forever, now: now)
+        // Bewaren gebeurt na een rustperiode; afsluiten schrijft het meteen.
+        services.flushStores()
 
         #expect(history.unreadCount == before)
         #expect(FileManager.default.fileExists(atPath: directory.appending(path: "branches.json").path(percentEncoded: false)))

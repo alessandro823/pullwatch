@@ -8,10 +8,11 @@ import PullwatchProviders
 /// hierin hoort een view opnieuw te laten tekenen.
 final class AppServices {
     let configStore: JSONFileStore<AppConfig>
-    let historyStore: JSONFileStore<History>
-    let branchStore: JSONFileStore<BranchLog>
+    // De grote bestanden: compact en na een korte rust buiten de main thread bewaard.
+    let historyStore: DeferredFileStore<History>
+    let branchStore: DeferredFileStore<BranchLog>
     let legacyRecentStore: JSONFileStore<RecentList>
-    let versionStore: JSONFileStore<VersionReport>
+    let versionStore: DeferredFileStore<VersionReport>
     let versionHistoryStore: JSONFileStore<VersionHistory>
     let secrets = SecretStores.shared
     let engine: PollEngine
@@ -24,15 +25,22 @@ final class AppServices {
     init(defaults: UserDefaults = .standard) {
         func file(_ name: String) -> URL { AppPaths.file(name, defaults: defaults) }
         configStore = JSONFileStore(url: file("config.json"))
-        historyStore = JSONFileStore(url: file("history.json"))
-        branchStore = JSONFileStore(url: file("branches.json"))
+        historyStore = DeferredFileStore(store: JSONFileStore(url: file("history.json"), compact: true))
+        branchStore = DeferredFileStore(store: JSONFileStore(url: file("branches.json"), compact: true))
         legacyRecentStore = JSONFileStore(url: file("recent.json"))
-        versionStore = JSONFileStore(url: file("versions.json"))
+        versionStore = DeferredFileStore(store: JSONFileStore(url: file("versions.json"), compact: true))
         versionHistoryStore = JSONFileStore(url: file("version-history.json"))
         engine = PollEngine(
             makeProvider: { ProviderFactory.make($0, http: AppModel.networking) },
-            store: JSONFileStore<SeenState>(url: file("seen.json"))
+            store: JSONFileStore<SeenState>(url: file("seen.json"), compact: true)
         )
+    }
+
+    /// Schrijft wat nog op de rustperiode wacht meteen weg: bij afsluiten.
+    func flushStores() {
+        historyStore.flush()
+        branchStore.flush()
+        versionStore.flush()
     }
 
     var http: any HTTPClient { AppModel.networking }
