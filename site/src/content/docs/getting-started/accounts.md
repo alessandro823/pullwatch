@@ -70,7 +70,7 @@ Each account lists its repositories. Per repository, tick what you want:
 - **Merged**: pull requests that get merged.
 - **Reviews**: comments, approvals, requested changes and readiness on your own pull requests (Azure DevOps only for now). Off by default; ticking it also ticks **PRs**.
 
-Next to each tick except **Branches** and **Reviews** is a bell; pushes to branches never notify, and the four kinds of review notification are switched in Settings, Notifications. Turn it off to keep a repository in the menu and the history without notifications. The bell in the header switches all visible repositories at once. Draft pull requests appear in the menu and the history with the draft icon, as on GitHub. Per account you can turn that off with **Show draft PRs**: drafts then appear nowhere, and a pull request arrives once it is ready for review. With **Notify about draft PRs** a new draft also gives a notification. You can also hide your own pull requests and turn the whole account off for a while.
+Next to each tick except **Branches** and **Reviews** is a bell; pushes to branches never notify, and the four kinds of review notification are switched in Settings, Notifications. Turn a bell off to keep a repository in the menu and the history without notifications. The bell in the header switches all visible repositories at once. Draft pull requests appear in the menu and the history with the draft icon, as on GitHub. Per account you can turn that off with **Show draft PRs**: drafts then appear nowhere, and a pull request arrives once it is ready for review. With **Notify about draft PRs** a new draft also gives a notification. You can also hide your own pull requests and turn the whole account off for a while.
 
 ## Repositories outside your account
 
