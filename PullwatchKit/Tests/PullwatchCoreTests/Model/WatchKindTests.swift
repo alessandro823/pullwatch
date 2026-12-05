@@ -19,6 +19,10 @@ import Testing
         #expect(!watch.prs && !watch.completed)
     }
 
+    @Test func `Only Azure DevOps supports reviews for now`() {
+        #expect(ProviderKind.allCases.filter(\.supportsReviews) == [.azureDevOps])
+    }
+
     @Test func `Reviews are off by default, also in old JSON`() throws {
         #expect(!WatchSet.both.reviews)
         let old = try JSONDecoder().decode(WatchSet.self, from: Data(#"{"prs":true,"tags":false}"#.utf8))

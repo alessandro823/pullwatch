@@ -3,6 +3,8 @@ public import PullwatchCore
 
 /// De reviews van een PR in Azure DevOps: de stemmen van de reviewers (uit de PR-lijst), de
 /// reacties uit de threads van de PR en of de PR klaar is (policy-evaluaties en `mergeStatus`).
+private let logger = Log(category: "Reviews")
+
 extension AzureDevOpsProvider {
     static let newestCommentLimit = 50
 
@@ -12,45 +14,66 @@ extension AzureDevOpsProvider {
     }
 
     /// Mag het token de threads niet lezen (401 of 403), dan `.needsPermission`; een PR die niet
-    /// (meer) bestaat ontbreekt.
+    /// (meer) bestaat ontbreekt. Een andere fout bij één PR (500, onleesbaar antwoord) laat alleen
+    /// die PR weg, zodat de engine zijn vorige stand houdt en de andere PR's gewoon meedoen; een
+    /// limiet of annulering stopt wel de hele aanroep.
     func reviews(of pullRequests: [PullRequest], cache: inout EvaluationCache) async throws -> [String: PRReviews] {
         var result: [String: PRReviews] = [:]
         for pr in pullRequests {
-            let parts = pr.repo.split(separator: "/", maxSplits: 1).map(String.init)
-            guard parts.count == 2 else { continue }
-            let threads: ValueList<ThreadDTO>
             do {
-                threads = try await get(
-                    baseURL.appending(path: parts[0]).appending(path: "_apis/git/repositories").appending(path: parts[1])
-                        .appending(path: "pullRequests").appending(path: String(pr.number)).appending(path: "threads")
-                )
-            } catch ProviderError.unauthorized {
-                result[pr.dedupKey] = .needsPermission
-                continue
-            } catch ProviderError.server(status: 404) {
-                continue
+                if let reviews = try await reviews(of: pr, cache: &cache) { result[pr.dedupKey] = reviews }
+            } catch let error as ProviderError {
+                if case .rateLimited = error { throw error }
+                logger.notice("reviews van \(pr.dedupKey) overgeslagen: \(error.userMessage)")
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                logger.notice("reviews van \(pr.dedupKey) overgeslagen: \(error.localizedDescription)")
             }
-            let people = (reviewers[pr.dedupKey] ?? []).filter { $0.isContainer != true }
-            func persons(where votes: [Int]) -> [ReviewPerson] {
-                people.filter { votes.contains($0.vote ?? 0) }.map {
-                    ReviewPerson(id: $0.id, name: $0.displayName, isBot: Self.isBot(uniqueName: $0.uniqueName, displayName: $0.displayName))
-                }
-            }
-            let evaluations = try await policyEvaluations(of: pr, cache: &cache)
-            result[pr.dedupKey] = .state(ReviewState(
-                approvedBy: persons(where: [10, 5]),
-                changesRequestedBy: persons(where: [-10, -5]),
-                comments: Self.newestComments(threads.value),
-                isReady: Self.isReady(pr, mergeStatus: mergeStatuses[pr.dedupKey], evaluations: evaluations)
-            ))
         }
         return result
     }
 
-    /// Klaar: geen draft, de merge slaagt en elke blokkerende policy is goedgekeurd of niet van
-    /// toepassing. nil: Azure DevOps zegt het (nog) niet, of de policy's zijn niet te lezen.
-    static func isReady(_ pr: PullRequest, mergeStatus: String?, evaluations: [EvaluationList.Evaluation]?) -> Bool? {
+    private func reviews(of pr: PullRequest, cache: inout EvaluationCache) async throws -> PRReviews? {
+        let parts = pr.repo.split(separator: "/", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        let threads: ValueList<ThreadDTO>
+        do {
+            threads = try await get(
+                baseURL.appending(path: parts[0]).appending(path: "_apis/git/repositories").appending(path: parts[1])
+                    .appending(path: "pullRequests").appending(path: String(pr.number)).appending(path: "threads")
+            )
+        } catch ProviderError.unauthorized {
+            return .needsPermission
+        } catch ProviderError.server(status: 404) {
+            return nil
+        }
+        let reviewers = self.reviewers[pr.dedupKey] ?? []
+        let people = reviewers.filter { $0.isContainer != true }
+        func persons(where votes: [Int]) -> [ReviewPerson] {
+            people.filter { votes.contains($0.vote ?? 0) }.map {
+                ReviewPerson(id: $0.id, name: $0.displayName, isBot: Self.isBot(uniqueName: $0.uniqueName, displayName: $0.displayName))
+            }
+        }
+        let evaluations = try await policyEvaluations(of: pr, cache: &cache)
+        return .state(ReviewState(
+            approvedBy: persons(where: [10, 5]),
+            changesRequestedBy: persons(where: [-10, -5]),
+            comments: Self.newestComments(threads.value),
+            isReady: Self.isReady(pr, mergeStatus: mergeStatuses[pr.dedupKey], evaluations: evaluations, reviewers: reviewers)
+        ))
+    }
+
+    /// Klaar: geen draft, de merge slaagt, elke blokkerende policy is goedgekeurd of niet van
+    /// toepassing en elke reviewer die op de PR als verplicht staat (ook een groep) heeft
+    /// goedgekeurd (stem 5 of hoger). nil: Azure DevOps zegt het (nog) niet, of de policy's zijn
+    /// niet te lezen.
+    static func isReady(
+        _ pr: PullRequest, mergeStatus: String?, evaluations: [EvaluationList.Evaluation]?,
+        reviewers: [PullRequestDTO.Reviewer] = []
+    ) -> Bool? {
         if pr.isDraft { return false }
+        if reviewers.contains(where: { $0.isRequired == true && ($0.vote ?? 0) < 5 }) { return false }
         switch mergeStatus {
         case "succeeded": break
         case "conflicts", "rejectedByPolicy", "failure": return false

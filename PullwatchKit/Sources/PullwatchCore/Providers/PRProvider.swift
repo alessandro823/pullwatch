@@ -39,7 +39,7 @@ public protocol PRProvider: Sendable {
     func reviews(of pullRequests: [PullRequest]) async throws -> [String: PRReviews]
     /// Co-auteurs, checks en reviews in één keer: `coAuthorsOf`, `checksOf` en `reviewsOf` zijn de
     /// dedupKeys van de PR's die elk nodig hebben. GitHub vraagt ze samen in dezelfde GraphQL-verzoeken; de
-    /// standaard roept `coAuthors(of:)` en `checks(of:)` los aan, en een fout van de een laat de
+    /// standaard roept `coAuthors(of:)`, `checks(of:)` en `reviews(of:)` los aan, en een fout van de een laat de
     /// ander staan.
     func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>, reviewsOf: Set<String>) async throws -> PRDetails
     /// Alle bestandspaden (zonder leidende "/") op `ref` (tagnaam) of zonder ref op de default branch;

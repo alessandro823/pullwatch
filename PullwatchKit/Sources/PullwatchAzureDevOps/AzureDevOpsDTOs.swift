@@ -100,6 +100,9 @@ struct PullRequestDTO: Decodable {
         let vote: Int?
         /// Een groep (team) in plaats van een persoon.
         let isContainer: Bool?
+        /// Met de hand als verplicht aangewezen op deze PR (een policy "verplichte reviewers" staat
+        /// los hiervan in de policy-evaluaties).
+        let isRequired: Bool?
     }
 }
 

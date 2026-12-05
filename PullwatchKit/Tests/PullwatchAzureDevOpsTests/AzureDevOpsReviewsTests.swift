@@ -93,6 +93,50 @@ import PullwatchTestSupport
         #expect(try await AzureDevOpsReviewsTests().review(draft: true, evaluations: evaluations([]))?.reviewState?.isReady == false)
     }
 
+    @Test func `Required reviewer without approval is not ready`() async throws {
+        let reviewers = #"""
+        [{"id":"a","displayName":"Ann","uniqueName":"ann@x.nl","vote":10},
+         {"id":"b","displayName":"Bob","uniqueName":"bob@x.nl","vote":0,"isRequired":true}]
+        """#
+        let state = try #require(try await review(reviewers: reviewers, evaluations: evaluations([("approved", true)]))?.reviewState)
+        #expect(state.isReady == false)
+    }
+
+    @Test func `Required group without approval is not ready`() async throws {
+        let reviewers = #"[{"id":"g","displayName":"[x]\\Team","vote":0,"isContainer":true,"isRequired":true}]"#
+        let state = try #require(try await review(reviewers: reviewers, evaluations: evaluations([("approved", true)]))?.reviewState)
+        #expect(state.isReady == false)
+    }
+
+    @Test func `Required reviewer who approved stays ready`() async throws {
+        let reviewers = #"[{"id":"b","displayName":"Bob","uniqueName":"bob@x.nl","vote":10,"isRequired":true}]"#
+        let state = try #require(try await review(reviewers: reviewers, evaluations: evaluations([("approved", true)]))?.reviewState)
+        #expect(state.isReady == true)
+    }
+
+    @Test func `One failing pull request does not stop the others`() async throws {
+        let list = #"""
+        {"value":[
+         {"pullRequestId":17,"title":"PR 17","creationDate":"2025-10-15T10:00:00Z","isDraft":false,
+          "createdBy":{"id":"u","displayName":"Jan"},"mergeStatus":"succeeded","reviewers":[],
+          "repository":{"name":"api","project":{"name":"My Project","id":"project-guid"}}},
+         {"pullRequestId":18,"title":"PR 18","creationDate":"2025-10-15T10:00:00Z","isDraft":false,
+          "createdBy":{"id":"u","displayName":"Jan"},"mergeStatus":"succeeded","reviewers":[],
+          "repository":{"name":"api","project":{"name":"My Project","id":"project-guid"}}}]}
+        """#
+        http.on("_apis/projects", body: projects)
+        http.on("_apis/git/pullrequests?", body: list)
+        http.on("pullRequests/17/threads", status: 500, body: "")
+        http.on("pullRequests/18/threads", body: emptyThreads)
+        http.on("_apis/policy/evaluations", body: evaluations([("approved", true)]))
+        let provider = makeProvider(http)
+        let prs = try await provider.openPullRequests()
+        let result = try await provider.reviews(of: prs)
+        #expect(result.count == 1)
+        let ok = try #require(prs.first { $0.number == 18 })
+        #expect(result[ok.dedupKey]?.reviewState?.isReady == true)
+    }
+
     @Test func `System threads are skipped`() async throws {
         let threads = #"""
         {"value":[
