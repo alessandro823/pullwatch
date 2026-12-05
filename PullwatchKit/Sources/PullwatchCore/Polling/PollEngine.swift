@@ -22,6 +22,8 @@ public actor PollEngine {
     static let coAuthorLimit = 50
     /// Maximaal aantal PR's per account per poll waarvan de checks opgehaald worden.
     static let checkLimit = 50
+    /// Maximaal aantal eigen PR's per account per poll waarvan de reviews opgehaald worden.
+    static let reviewLimit = 50
     /// Zo lang na de merge haalt Pullwatch de checks van een gemergde PR nog op.
     static let recentlyMerged: TimeInterval = 3 * 86_400
     /// Mislukte checks van een open PR die niet veranderde: zo vaak opnieuw, voor een check die
@@ -78,6 +80,8 @@ public actor PollEngine {
         let coAuthors: [String: (revision: String?, people: [Person])]
         /// Net opgehaalde checks per dedupKey, met de revisie waarbij ze horen.
         let checks: [String: (revision: String?, checks: PRChecks)]
+        /// Net opgehaalde reviews van eigen open PR's, per dedupKey.
+        let reviews: [String: PRReviews]
         /// De lijst van de dienst (`listRepos()`) als de tags die deze poll ophaalden; de
         /// branch-poll die erna komt gebruikt hem opnieuw (`pollBranches`).
         let listedRepos: [String]?
@@ -258,6 +262,7 @@ public actor PollEngine {
         retention: HistoryRetention,
         checksForOwnPullRequests: Bool = false,
         fetchChecks: Bool = true,
+        fetchReviews: Bool = false,
         progress: (@Sendable (PollProgress) async -> Void)? = nil
     ) async -> PollResult {
         let t = now()
@@ -288,6 +293,7 @@ public actor PollEngine {
                         known: state.checks.filter { $0.key.hasPrefix(prefix) },
                         at: t
                     ),
+                    fetchReviews: fetchReviews,
                     tagRepos: TagRepos(
                         account: account,
                         seeded: Set(state.tagSeeded.keys.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }),
@@ -318,6 +324,7 @@ public actor PollEngine {
                         knownUserId: job.userId,
                         coAuthorRevisions: job.coAuthorRevisions,
                         checkRequest: job.checkRequest,
+                        fetchReviews: job.fetchReviews,
                         tagRepos: job.tagRepos,
                         fetchTags: job.fetchTags,
                         sync: job.sync
@@ -332,6 +339,7 @@ public actor PollEngine {
                     let checks = handleChecks(fetched, includeOwn: checksForOwnPullRequests, at: t)
                     result.checks.merge(checks.all) { _, new in new }
                     result.failedChecks += checks.failed
+                    result.reviewEvents += handleReviews(fetched, at: t, interval: interval)
                     // Een PR waarvan de rij niet te lezen was houdt in de geschiedenis wat hij had.
                     for pr in fetched.pullRequests where !fetched.unreadMergeQueues.contains(pr.dedupKey) {
                         result.mergeQueues[pr.dedupKey] = .some(pr.mergeQueue)
@@ -386,6 +394,9 @@ public actor PollEngine {
         result.syncedTags.sort { ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast) }
         result.completedPullRequests.sort { ($0.closedAt ?? .distantPast) < ($1.closedAt ?? .distantPast) }
         result.failedChecks.sort { $0.createdAt < $1.createdAt }
+        result.reviewEvents.sort {
+            ($0.pullRequest.createdAt, $0.kind.sortRank) < ($1.pullRequest.createdAt, $1.kind.sortRank)
+        }
         result.leftQueue.sort { $0.createdAt < $1.createdAt }
         result.statuses = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, statuses[$0.id] ?? .idle) })
         return result
