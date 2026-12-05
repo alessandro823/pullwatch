@@ -24,6 +24,7 @@ public enum RepositoryItem: Equatable, Sendable {
     case merged(PullRequest)
     case checksFailed(PullRequest)
     case leftQueue(PullRequest)
+    case review(ReviewEvent)
     case tag(Tag)
 
     public var kind: NotificationKind {
@@ -32,6 +33,13 @@ public enum RepositoryItem: Equatable, Sendable {
         case .merged: .merged
         case .checksFailed: .checksFailed
         case .leftQueue: .leftQueue
+        case .review(let event):
+            switch event.kind {
+            case .comments: .reviewComment
+            case .approved: .approved
+            case .changesRequested: .changesRequested
+            case .ready: .readyToComplete
+            }
         case .tag(let tag): tag.release == nil ? .tag : .release
         }
     }
@@ -39,6 +47,7 @@ public enum RepositoryItem: Equatable, Sendable {
     public var repository: RepositoryKey {
         switch self {
         case .pullRequest(let pr), .merged(let pr), .checksFailed(let pr), .leftQueue(let pr): RepositoryKey(accountId: pr.accountId, repo: pr.repo)
+        case .review(let event): RepositoryKey(accountId: event.pullRequest.accountId, repo: event.pullRequest.repo)
         case .tag(let tag): RepositoryKey(accountId: tag.accountId, repo: tag.repo)
         }
     }
@@ -47,6 +56,7 @@ public enum RepositoryItem: Equatable, Sendable {
     public var historyKey: String {
         switch self {
         case .pullRequest(let pr), .merged(let pr), .checksFailed(let pr), .leftQueue(let pr): pr.dedupKey
+        case .review(let event): event.pullRequest.dedupKey
         case .tag(let tag): tag.dedupKey
         }
     }
@@ -60,6 +70,15 @@ public enum RepositoryItem: Equatable, Sendable {
         case .merged(let pr): pr.dedupKey + ":completed"
         case .checksFailed(let pr): pr.dedupKey + ":checks"
         case .leftQueue(let pr): pr.dedupKey + ":queue"
+        case .review(let event):
+            event.pullRequest.dedupKey + {
+                switch event.kind {
+                case .comments: ":comments"
+                case .approved: ":approved"
+                case .changesRequested: ":changes"
+                case .ready: ":ready"
+                }
+            }()
         case .tag(let tag): tag.dedupKey
         }
     }
@@ -68,7 +87,7 @@ public enum RepositoryItem: Equatable, Sendable {
     /// checks bij de PR's.
     public var watchKind: WatchKind {
         switch self {
-        case .pullRequest, .checksFailed, .leftQueue: .pullRequests
+        case .pullRequest, .checksFailed, .leftQueue, .review: .pullRequests
         case .merged: .merged
         case .tag: .tags
         }
@@ -90,20 +109,29 @@ public enum NotificationPlanner {
     /// alleen als die repo voor die soort meldt (#54), in de volgorde PR's, mislukte checks, uit
     /// de rij, releases, tags en gemergde PR's. Mislukte checks gaan over je eigen PR's en melden
     /// ook in een repo die nieuwe PR's stil volgt. Uit de rij gaan (`leftQueue`) meldt alleen in
-    /// een repo die nieuwe PR's meldt, net als een nieuwe PR. Boven `cap` één samenvatting per repo.
+    /// een repo die nieuwe PR's meldt, net als een nieuwe PR. Reacties, goedkeuringen, gevraagde
+    /// wijzigingen en klaar om te mergen op je eigen PR's (`reviewEvents`, per repo al gefilterd
+    /// door de engine) hangen alleen aan hun schakelaar, na de uit de rij gegane PR's. Boven `cap` één samenvatting per repo.
     public static func plan(
         pullRequests: [PullRequest], tags: [Tag], completed: [PullRequest] = [], failedChecks: [PullRequest] = [],
-        leftQueue: [PullRequest] = [], settings: NotificationSettings = NotificationSettings(), accounts: [Account] = []
+        leftQueue: [PullRequest] = [], reviewEvents: [ReviewEvent] = [], settings: NotificationSettings = NotificationSettings(), accounts: [Account] = []
     ) -> [PlannedNotification<RepositoryItem>] {
         let audible = audible(pullRequests: pullRequests, tags: tags, completed: completed, accounts: accounts)
         let audibleLeft = Self.audible(pullRequests: leftQueue, tags: [], completed: [], accounts: accounts).pullRequests
         let items: [RepositoryItem] = audible.pullRequests.map(RepositoryItem.pullRequest)
             + failedChecks.map(RepositoryItem.checksFailed)
             + audibleLeft.map(RepositoryItem.leftQueue)
+            + Self.ordered(reviewEvents).map(RepositoryItem.review)
             + audible.tags.filter { $0.release != nil }.map(RepositoryItem.tag)
             + audible.tags.filter { $0.release == nil }.map(RepositoryItem.tag)
             + audible.completed.map(RepositoryItem.merged)
         return capped(items.filter { settings[$0.kind] }, repository: \.repository)
+    }
+
+    /// Klaar om te mergen eerst, dan gevraagde wijzigingen, goedkeuringen en reacties.
+    static func ordered(_ events: [ReviewEvent]) -> [ReviewEvent] {
+        let order: [ReviewEvent.Kind] = [.ready, .changesRequested, .approved, .comments]
+        return order.flatMap { kind in events.filter { $0.kind == kind } }
     }
 
     /// Laat weg waarvoor de repo op "geen melding" staat; het item zelf blijft gevolgd. Een
