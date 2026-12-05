@@ -13,29 +13,32 @@ public struct WatchSet: Codable, Hashable, Sendable {
     public var branches: Bool
     /// Melding als een PR in deze repo gemerged (completed) wordt.
     public var completed: Bool
+    /// Meldingen over reacties, goedkeuringen en gevraagde wijzigingen op je eigen PR's in deze repo.
+    public var reviews: Bool
     /// Melding bij een nieuwe PR; uit = wel volgen (menu, geschiedenis), geen melding.
     var notifyPRs: Bool
     var notifyTags: Bool
     var notifyCompleted: Bool
 
     public init(
-        prs: Bool, tags: Bool, branches: Bool = false, completed: Bool = false,
+        prs: Bool, tags: Bool, branches: Bool = false, completed: Bool = false, reviews: Bool = false,
         notifyPRs: Bool = true, notifyTags: Bool = true, notifyCompleted: Bool = true
     ) {
         self.prs = prs
         self.tags = tags
         self.branches = branches
         self.completed = completed
+        self.reviews = reviews
         self.notifyPRs = notifyPRs
         self.notifyTags = notifyTags
         self.notifyCompleted = notifyCompleted
     }
 
     private enum CodingKeys: String, CodingKey {
-        case prs, tags, branches, completed, notifyPRs, notifyTags, notifyCompleted
+        case prs, tags, branches, completed, reviews, notifyPRs, notifyTags, notifyCompleted
     }
 
-    /// Oude JSON heeft geen `completed` (dan uit), geen meldingskeuzes (dan aan) en geen
+    /// Oude JSON heeft geen `completed` en geen `reviews` (dan uit), geen meldingskeuzes (dan aan) en geen
     /// `branches` (dan zoals `prs`: wie PR's volgde, volgt nu ook de branches).
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -43,6 +46,7 @@ public struct WatchSet: Codable, Hashable, Sendable {
         tags = try c.decode(Bool.self, forKey: .tags)
         branches = try c.decodeIfPresent(Bool.self, forKey: .branches) ?? prs
         completed = try c.decodeIfPresent(Bool.self, forKey: .completed) ?? false
+        reviews = try c.decodeIfPresent(Bool.self, forKey: .reviews) ?? false
         notifyPRs = try c.decodeIfPresent(Bool.self, forKey: .notifyPRs) ?? true
         notifyTags = try c.decodeIfPresent(Bool.self, forKey: .notifyTags) ?? true
         notifyCompleted = try c.decodeIfPresent(Bool.self, forKey: .notifyCompleted) ?? true
@@ -63,6 +67,7 @@ public struct WatchSet: Codable, Hashable, Sendable {
             case .tags: tags
             case .branches: branches
             case .merged: completed
+            case .reviews: reviews
             }
         }
         set {
@@ -70,7 +75,7 @@ public struct WatchSet: Codable, Hashable, Sendable {
             case .pullRequests:
                 prs = newValue
                 branches = newValue
-                if newValue { notifyPRs = true } else { completed = false }
+                if newValue { notifyPRs = true } else { completed = false; reviews = false }
             case .tags:
                 tags = newValue
                 if newValue { notifyTags = true }
@@ -82,12 +87,15 @@ public struct WatchSet: Codable, Hashable, Sendable {
                     notifyCompleted = true
                     if !prs { prs = true; branches = true; notifyPRs = true }
                 }
+            case .reviews:
+                reviews = newValue
+                if newValue && !prs { prs = true; branches = true; notifyPRs = true }
             }
         }
     }
 
-    /// Een melding bij dit soort (alleen zinvol als het gevolgd wordt). Branches melden niet:
-    /// lezen geeft altijd `false`, zetten doet niets.
+    /// Een melding bij dit soort (alleen zinvol als het gevolgd wordt). Branches en reviews hebben
+    /// geen eigen melding (het vinkje is de melding): lezen geeft altijd `false`, zetten doet niets.
     public subscript(notifies kind: WatchKind) -> Bool {
         get {
             switch kind {
@@ -95,6 +103,7 @@ public struct WatchSet: Codable, Hashable, Sendable {
             case .tags: notifyTags
             case .branches: false
             case .merged: notifyCompleted
+            case .reviews: false
             }
         }
         set {
@@ -103,14 +112,16 @@ public struct WatchSet: Codable, Hashable, Sendable {
             case .tags: notifyTags = newValue
             case .branches: break
             case .merged: notifyCompleted = newValue
+            case .reviews: break
             }
         }
     }
 }
 
-/// Wat per repo te volgen is: nieuwe PR's, nieuwe tags, pushes naar branches en gemergde (completed) PR's.
+/// Wat per repo te volgen is: nieuwe PR's, nieuwe tags, pushes naar branches, gemergde (completed) PR's
+/// en de reviews van je eigen PR's.
 public enum WatchKind: String, CaseIterable, Identifiable, Sendable {
-    case pullRequests, tags, branches, merged
+    case pullRequests, tags, branches, merged, reviews
     public var id: Self { self }
 }
 
