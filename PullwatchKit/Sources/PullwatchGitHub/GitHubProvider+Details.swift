@@ -12,18 +12,18 @@ extension GitHubProvider {
     static let coAuthorBatch = 20
 
     public func coAuthors(of pullRequests: [PullRequest]) async throws -> [String: [Person]] {
-        try await details(of: pullRequests, coAuthorsOf: Set(pullRequests.map(\.dedupKey)), checksOf: []).coAuthors
+        try await details(of: pullRequests, coAuthorsOf: Set(pullRequests.map(\.dedupKey)), checksOf: [], reviewsOf: []).coAuthors
     }
 
     public func checks(of pullRequests: [PullRequest]) async throws -> [String: PRChecks] {
-        try await details(of: pullRequests, coAuthorsOf: [], checksOf: Set(pullRequests.map(\.dedupKey))).checks
+        try await details(of: pullRequests, coAuthorsOf: [], checksOf: Set(pullRequests.map(\.dedupKey)), reviewsOf: []).checks
     }
 
     /// Een PR die niet (meer) bestaat geeft geen co-auteurs en geen checks. Repo's die alleen
     /// zonder token te lezen zijn slaan we over: GraphQL vraagt een token. Weigert GitHub de
     /// checks (de GitHub App mist Checks of Commit statuses, lezen), dan `.needsPermission` en
     /// komen de co-auteurs gewoon.
-    public func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>) async throws -> PRDetails {
+    public func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>, reviewsOf: Set<String>) async throws -> PRDetails {
         var details = PRDetails()
         var checksOf = checksOf
         if checksUnsupported {

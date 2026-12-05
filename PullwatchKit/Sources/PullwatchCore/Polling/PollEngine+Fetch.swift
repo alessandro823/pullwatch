@@ -180,7 +180,8 @@ extension PollEngine {
             let found = try await provider.details(
                 of: wanted,
                 coAuthorsOf: Set(forCoAuthors.map(\.dedupKey)),
-                checksOf: Set(forChecks.map(\.dedupKey))
+                checksOf: Set(forChecks.map(\.dedupKey)),
+                reviewsOf: []
             )
             var coAuthors: [String: (revision: String?, people: [Person])] = [:]
             for pr in forCoAuthors {

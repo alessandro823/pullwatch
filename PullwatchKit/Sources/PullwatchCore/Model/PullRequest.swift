@@ -38,6 +38,8 @@ public struct PullRequest: Codable, Hashable, Sendable {
     /// ze alleen voor open en net gemergde PR's, en alleen opnieuw als de PR veranderde of de
     /// checks nog lopen.
     public var checks: PRChecks?
+    /// De reviews en reacties; nil zolang ze niet opgehaald zijn.
+    public var reviews: PRReviews?
     /// Of en waar de PR in de rij staat om vanzelf te mergen (merge queue, merge train,
     /// auto-complete); nil als hij er niet in staat of de dienst het niet weet. Telt alleen
     /// zolang de PR open is.
@@ -66,6 +68,7 @@ public struct PullRequest: Codable, Hashable, Sendable {
         coAuthors: [Person] = [],
         revision: String? = nil,
         checks: PRChecks? = nil,
+        reviews: PRReviews? = nil,
         mergeQueue: MergeQueueEntry? = nil,
         leftQueue: MergeQueueExit? = nil,
         sourceBranch: String? = nil,
@@ -86,6 +89,7 @@ public struct PullRequest: Codable, Hashable, Sendable {
         self.coAuthors = coAuthors
         self.revision = revision
         self.checks = checks
+        self.reviews = reviews
         self.mergeQueue = mergeQueue
         self.leftQueue = leftQueue
         self.sourceBranch = sourceBranch
@@ -94,7 +98,7 @@ public struct PullRequest: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case accountId, repo, number, title, authorId, authorName, isDraft, createdAt, webURL, state, closedAt, coAuthors, revision, checks
-        case mergeQueue, authorAvatarURL, leftQueue, sourceBranch, targetBranch
+        case reviews, mergeQueue, authorAvatarURL, leftQueue, sourceBranch, targetBranch
     }
 
     /// Oude JSON heeft geen `state`/`closedAt`: dan is de PR open. Zonder `coAuthors` (van vóór de
@@ -118,6 +122,8 @@ public struct PullRequest: Codable, Hashable, Sendable {
         revision = try c.decodeIfPresent(String.self, forKey: .revision)
         // Ontbreekt in JSON van vóór de checks.
         checks = try c.decodeIfPresent(PRChecks.self, forKey: .checks)
+        // Ontbreekt in JSON van vóór de reviews.
+        reviews = try c.decodeIfPresent(PRReviews.self, forKey: .reviews)
         // Ontbreekt in JSON van vóór de wachtrij.
         mergeQueue = try c.decodeIfPresent(MergeQueueEntry.self, forKey: .mergeQueue)
         // Ontbreekt in JSON van vóór de melding "uit de rij".
