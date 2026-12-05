@@ -31,6 +31,7 @@ extension WatchKind {
         case .tags: "Tags"
         case .branches: "Branches"
         case .merged: "Gemerged"
+        case .reviews: "Reviews"
         }
     }
 
@@ -40,6 +41,7 @@ extension WatchKind {
         case .tags: "Nieuwe tags en releases in het menu, de geschiedenis en de meldingen"
         case .branches: "Pushes naar branches in de sectie Branches, zonder melding"
         case .merged: "Een melding en een regel in de geschiedenis als een gevolgde PR gemerged wordt (in Azure DevOps heet dat completed)"
+        case .reviews: "Een melding als iemand op je eigen PR reageert, hem goedkeurt of wijzigingen vraagt, en als hij klaar is om te completen"
         }
     }
 
@@ -49,6 +51,7 @@ extension WatchKind {
         case .tags: Text("Tags van \(repo) volgen", comment: "Repo")
         case .branches: Text("Branches van \(repo) volgen", comment: "Repo")
         case .merged: Text("Gemergde PR's van \(repo) volgen", comment: "Repo")
+        case .reviews: Text("Reviews op je PR's in \(repo) volgen", comment: "Repo")
         }
     }
 
@@ -58,6 +61,7 @@ extension WatchKind {
         case .tags: Text("Alle tags van \(owner) volgen", comment: "Gebruiker of organisatie")
         case .branches: Text("Alle branches van \(owner) volgen", comment: "Gebruiker of organisatie")
         case .merged: Text("Alle gemergde PR's van \(owner) volgen", comment: "Gebruiker of organisatie")
+        case .reviews: Text("Alle reviews op je PR's in \(owner) volgen", comment: "Gebruiker of organisatie")
         }
     }
 
@@ -68,6 +72,7 @@ extension WatchKind {
         case .tags: Text("Alle tags van de andere repositories volgen")
         case .branches: Text("Alle branches van de andere repositories volgen")
         case .merged: Text("Alle gemergde PR's van de andere repositories volgen")
+        case .reviews: Text("Alle reviews op je PR's in de andere repositories volgen")
         }
     }
 
@@ -78,6 +83,7 @@ extension WatchKind {
         // Wordt niet getoond: branches hebben geen meldingsvinkje (`hasNotification`).
         case .branches: "Branches"
         case .merged: "Melding als een PR gemerged wordt"
+        case .reviews: "Melding bij reviews op je PR's"
         }
     }
 

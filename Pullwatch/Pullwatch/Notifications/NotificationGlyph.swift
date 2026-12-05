@@ -4,7 +4,7 @@ import SwiftUI
 /// Het teken van een soort melding als bijlage als er geen profielfoto is: de Octicon van de PR
 /// zoals in de lijsten, of een SF Symbol, in de kleur van de soort.
 nonisolated enum NotificationGlyph: Hashable, Sendable, CaseIterable {
-    case pullRequest, merged, checksFailed, leftQueue, release, tag, vulnerability, securityAlert, packageUpdate, publishedPackage
+    case pullRequest, merged, checksFailed, leftQueue, reviewComment, approved, changesRequested, readyToComplete, release, tag, vulnerability, securityAlert, packageUpdate, publishedPackage
     /// Auto-merge of auto-complete ging uit zonder merge: geen rij, dus niet in de kleur van Queued.
     case autoMergeOff
 
@@ -14,6 +14,10 @@ nonisolated enum NotificationGlyph: Hashable, Sendable, CaseIterable {
         case .merged: self = .merged
         case .checksFailed: self = .checksFailed
         case .leftQueue: self = .leftQueue
+        case .reviewComment: self = .reviewComment
+        case .approved: self = .approved
+        case .changesRequested: self = .changesRequested
+        case .readyToComplete: self = .readyToComplete
         case .release: self = .release
         case .tag: self = .tag
         case .vulnerability: self = .vulnerability
@@ -32,6 +36,10 @@ nonisolated enum NotificationGlyph: Hashable, Sendable, CaseIterable {
         case .checksFailed: CheckState.failed.glyph
         // Terug uit de rij: de pijl terug, in de kleur van Queued.
         case .leftQueue, .autoMergeOff: .system("arrow.uturn.backward.circle.fill")
+        case .reviewComment: .system("text.bubble.fill")
+        case .approved: .system("hand.thumbsup.fill")
+        case .changesRequested: .system("exclamationmark.bubble.fill")
+        case .readyToComplete: .system("checkmark.seal.fill")
         case .release: .system("shippingbox.fill")
         case .tag: ItemKind.tag.glyph
         case .vulnerability: .system("exclamationmark.shield.fill")
@@ -49,6 +57,9 @@ nonisolated enum NotificationGlyph: Hashable, Sendable, CaseIterable {
         case .leftQueue: PRStatus.queued.color
         // De lijsten tonen zo'n PR als open, dus de kleur van open.
         case .autoMergeOff: PRStatus.open.color
+        case .reviewComment: .accentColor
+        case .approved, .readyToComplete: .green
+        case .changesRequested: .orange
         case .release, .tag: ItemKind.tag.color
         case .vulnerability: .red
         case .securityAlert: .orange

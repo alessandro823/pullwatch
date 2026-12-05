@@ -46,6 +46,15 @@ struct NotificationSamples {
         )
     }
 
+    /// Een eigen PR waarop twee mensen reageerden.
+    private var reviewed: PullRequest {
+        PullRequest(
+            accountId: Self.accountId, repo: Self.repo, number: 45, title: "Add a dark mode to the menu",
+            authorId: "mona", authorName: "mona", isDraft: false, createdAt: Date(timeIntervalSince1970: 1_790_400_000),
+            webURL: Self.web.appending(path: "pull/45")
+        )
+    }
+
     private var release: Tag {
         Tag(
             accountId: Self.accountId, repo: Self.repo, name: "v1.2.0", authorName: "mona",
@@ -110,6 +119,10 @@ struct NotificationSamples {
         case .merged: builder.content(for: .merged(merged))
         case .checksFailed: builder.content(for: .checksFailed(checksFailed))
         case .leftQueue: builder.content(for: .leftQueue(leftQueue))
+        case .reviewComment: builder.content(for: .review(ReviewEvent(kind: .comments, pullRequest: reviewed, people: ["hubot", "octocat"], count: 3)))
+        case .approved: builder.content(for: .review(ReviewEvent(kind: .approved, pullRequest: reviewed, people: ["hubot"])))
+        case .changesRequested: builder.content(for: .review(ReviewEvent(kind: .changesRequested, pullRequest: reviewed, people: ["octocat"])))
+        case .readyToComplete: builder.content(for: .review(ReviewEvent(kind: .ready, pullRequest: reviewed, people: [])))
         case .release: builder.content(for: .tag(release))
         case .tag: builder.content(for: .tag(tag))
         case .vulnerability: builder.vulnerability(vulnerability)
