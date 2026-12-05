@@ -45,26 +45,44 @@ struct HistoryView: View {
         Query(text: searchText, tokens: tokens, sortOrder: sortOrder, tagFilter: kind == .tag ? tagFilter : .all)
     }
 
-    private func recompute() {
-        let authors = Set(tokens.compactMap { if case .author(let name) = $0 { name } else { nil } })
-        let repos = tokens.compactMap { if case .repo(let repo) = $0 { repo } else { nil } }
-        let found = historyModel.history.search(searchText, kind: kind, group: group, providerKinds: accounts.config.providerKinds).filter { item in
-            (authors.isEmpty || item.entry.author.map(authors.contains) == true)
-                && (repos.isEmpty || repos.contains {
-                    $0.accountId == item.entry.accountId && $0.repo.caseInsensitiveCompare(item.entry.repo) == .orderedSame
-                })
-                && query.tagFilter.includes(item.entry)
-        }
-        rows = found.sorted(using: sortOrder)
+    private var search: HistorySearch {
+        HistorySearch(
+            text: searchText, kind: kind, group: group,
+            authors: Set(tokens.compactMap { if case .author(let name) = $0 { name } else { nil } }),
+            repos: tokens.compactMap { if case .repo(let repo) = $0 { repo } else { nil } },
+            tagFilter: query.tagFilter, sortOrder: sortOrder, providerKinds: accounts.config.providerKinds
+        )
+    }
 
-        let text = searchText.trimmingCharacters(in: .whitespaces)
-        if text.isEmpty {
-            suggestedAuthors = []
-        } else {
-            let names = Set(historyModel.history.items.compactMap(\.entry.author)
-                .filter { $0.localizedCaseInsensitiveContains(text) && !authors.contains($0) })
-            suggestedAuthors = Array(names.sorted().prefix(5))
-        }
+    /// Wanneer `.task(id:)` opnieuw zoekt: bij een andere zoekopdracht of geschiedenis.
+    private struct SearchRun: Equatable {
+        let query: Query
+        let revision: Int
+    }
+
+    /// Zonder zoektekst meteen: dat is snel genoeg, en zo staat er nooit even een lege lijst.
+    /// Met tekst zoekt `searchInBackground()`.
+    private func recompute() {
+        let search = search
+        guard !search.hasText else { return }
+        show(search.run(in: historyModel.history))
+    }
+
+    /// Met tekst: na een korte pauze in het typen, buiten de main thread. Een nieuwe toetsaanslag
+    /// annuleert de vorige zoekactie (`.task(id:)`).
+    private func searchInBackground() async {
+        let search = search
+        guard search.hasText else { return }
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled else { return }
+        let result = await search.runInBackground(in: historyModel.history)
+        guard !Task.isCancelled else { return }
+        show(result)
+    }
+
+    private func show(_ result: HistorySearch.Result) {
+        rows = result.rows
+        suggestedAuthors = result.suggestedAuthors
     }
 
     /// Account en repo van deze items, als ze allemaal over één repo gaan.
@@ -256,7 +274,8 @@ struct HistoryView: View {
             )
         }
         .onChange(of: query, initial: true) { recompute() }
-        .onChange(of: historyModel.history) { recompute() }
+        .onChange(of: historyModel.revision) { recompute() }
+        .task(id: SearchRun(query: query, revision: historyModel.revision)) { await searchInBackground() }
         .focusedSceneValue(\.browserTarget, .history(rows.filter { selection.contains($0.id) }.map(\.id)))
         .focusedSceneValue(\.readTarget, ReadTarget(
             selected: Set(rows.filter { selection.contains($0.id) }.map(\.id)),

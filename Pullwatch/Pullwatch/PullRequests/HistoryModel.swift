@@ -11,6 +11,9 @@ final class HistoryModel {
     /// Alleen via `update(_:_:)` aanpassen, nooit met `history.x()`: dat kopieert alle items en
     /// zou het overzicht en het menu bij elke aanroep opnieuw laten uitrekenen.
     private(set) var history: History
+    /// Telt elke wijziging van `history`: een view die moet weten dat er iets veranderde, kijkt
+    /// hiernaar in plaats van de hele geschiedenis te vergelijken.
+    private(set) var revision = 0
 
     /// Voor het menu, bijgewerkt als de geschiedenis verandert (niet bij elke keer tekenen).
     private(set) var menuPullRequests: [HistoryItem] = []
@@ -237,6 +240,7 @@ final class HistoryModel {
         var updated = history
         guard body(&updated) else { return false }
         history = updated
+        revision += 1
         statsCache.removeAll()
         didChangeHistory(change)
         recomputeMenu()
