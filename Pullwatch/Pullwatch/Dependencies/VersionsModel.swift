@@ -42,6 +42,10 @@ final class VersionsModel {
     /// De check over alle (of alleen de net gevolgde) repo's die nu loopt: één tegelijk, en
     /// `cancelCheck()` stopt hem.
     @ObservationIgnored private var checkTask: Task<Void, Never>?
+    /// De opname in version-history.json die nu loopt (`appendSnapshot(_:)`).
+    @ObservationIgnored private var snapshotTask: Task<Void, Never>?
+    /// De melding van nieuwe package-versies die nu uitgerekend wordt (`notifyFindings`).
+    @ObservationIgnored private var packageNoticeTask: Task<Void, Never>?
     /// De berekening van `packageSummaries` die nu loopt (`startSummaries(of:)`).
     @ObservationIgnored private var summariesTask: Task<Void, Never>?
     /// De losse checks van één repo die nu lopen, op `RepoVersions.id`.
@@ -238,8 +242,18 @@ final class VersionsModel {
 
     /// Momentopname voor latere statistieken. Een onleesbaar bestand wordt niet overschreven:
     /// liever één opname missen dan de hele geschiedenis kwijt.
+    /// Op de achtergrond: een opname vat alle packages samen (ruim een seconde). Na de vorige
+    /// opname, zodat twee checks kort na elkaar elkaars opname niet overschrijven.
     private func appendSnapshot(_ report: VersionReport) {
         let store = services.versionHistoryStore
+        let previous = snapshotTask
+        snapshotTask = Task {
+            await previous?.value
+            await Self.appendSnapshot(report, to: store)
+        }
+    }
+
+    @concurrent nonisolated private static func appendSnapshot(_ report: VersionReport, to store: JSONFileStore<VersionHistory>) async {
         do {
             var history = try store.load() ?? VersionHistory()
             history.append(report)
@@ -322,6 +336,12 @@ final class VersionsModel {
     /// Na de dagelijkse check: nieuwe kwetsbaarheden, beveiligingsmeldingen en versies, elk als de
     /// soort aan staat; boven de grens één melding per repository.
     /// `report` is het bewaarde rapport (wat nieuw is), `shown` wat de schermen ervan tonen.
+    @concurrent nonisolated private static func newPackageVersions(
+        of report: VersionReport, since previous: VersionReport?, onlyCanUpdateNow: Bool
+    ) async -> [PackageSummary] {
+        report.newPackageVersions(since: previous, onlyCanUpdateNow: onlyCanUpdateNow)
+    }
+
     private func notifyFindings(of report: VersionReport, shown: VersionReport, since previous: VersionReport?) {
         let builder = notifications.builder
         let notifier = services.notifier
@@ -348,9 +368,15 @@ final class VersionsModel {
             }
             notifier.deliver(NotificationPlanner.capped(notices, repository: \.repository).map(builder.content(for:)))
         }
-        if settings.packageUpdates,
-           let content = builder.packageUpdates(report.newPackageVersions(since: previous, onlyCanUpdateNow: settings.onlyUpdatesYouCanTake)) {
-            notifier.deliver([content])
+        if settings.packageUpdates {
+            // Vergelijkt de samenvattingen van beide rapporten: op de achtergrond, ruim twee seconden.
+            let onlyCanUpdateNow = settings.onlyUpdatesYouCanTake
+            let previousTask = packageNoticeTask
+            packageNoticeTask = Task {
+                await previousTask?.value
+                let updates = await Self.newPackageVersions(of: report, since: previous, onlyCanUpdateNow: onlyCanUpdateNow)
+                if let content = builder.packageUpdates(updates) { notifier.deliver([content]) }
+            }
         }
         // Een nieuwe versie van een eigen package: wat de schermen tonen, dus niets als de bron uit staat.
         if settings.publishedPackages {
