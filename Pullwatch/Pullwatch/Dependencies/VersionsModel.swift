@@ -42,6 +42,8 @@ final class VersionsModel {
     /// De check over alle (of alleen de net gevolgde) repo's die nu loopt: één tegelijk, en
     /// `cancelCheck()` stopt hem.
     @ObservationIgnored private var checkTask: Task<Void, Never>?
+    /// De berekening van `packageSummaries` die nu loopt (`startSummaries(of:)`).
+    @ObservationIgnored private var summariesTask: Task<Void, Never>?
     /// De losse checks van één repo die nu lopen, op `RepoVersions.id`.
     @ObservationIgnored private var repoTasks: [String: Task<Void, Never>] = [:]
     /// Vroegste moment voor de volgende automatische versiecheck (na een mislukte of lopende poging).
@@ -98,11 +100,33 @@ final class VersionsModel {
             report.visible(disabled: config.disabledSources, accountKinds: Self.accountKinds(of: report, accounts: config.accounts))
         }
         versionReport = visible
-        packageSummaries = visible?.packageSummaries() ?? []
         publishedPackages = visible?.publishedPackageSummaries() ?? []
         registryIndex = RegistryIndex(visible?.packageMetadata ?? [:])
         updateContexts = [:]
+        startSummaries(of: visible)
         if notify { didChangeReport() }
+    }
+
+    /// Rekent de packages van Afhankelijkheden buiten de main thread uit: met honderden
+    /// packages en hun versies kost dat ruim een seconde. Een nieuwer rapport annuleert de
+    /// vorige berekening; als hij klaar is, wordt het overzicht bijgewerkt.
+    private func startSummaries(of report: VersionReport?) {
+        summariesTask?.cancel()
+        guard let report else {
+            packageSummaries = []
+            return
+        }
+        summariesTask = Task {
+            let summaries = await Self.packageSummaries(of: report)
+            guard !Task.isCancelled else { return }
+            summariesTask = nil
+            packageSummaries = summaries
+            didChangeReport()
+        }
+    }
+
+    @concurrent nonisolated private static func packageSummaries(of report: VersionReport) async -> [PackageSummary] {
+        report.packageSummaries()
     }
 
     /// De dienst van elk account in `report`. Een account dat niet meer in de config staat, krijgt
