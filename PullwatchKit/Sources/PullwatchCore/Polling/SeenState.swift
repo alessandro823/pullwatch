@@ -25,6 +25,9 @@ public struct SeenState: Codable, Equatable, Sendable {
     public var coAuthors: [String: CoAuthorMark] = [:]
     var tagFingerprints: [String: String] = [:]
     public var checks: [String: CheckMark] = [:]
+    /// Per eigen open PR (dedupKey) wat de vorige poll van zijn reviews bekend was (`ReviewMark`);
+    /// ook geprunet met `seen`.
+    public var reviews: [String: ReviewMark] = [:]
     public var queued: [String: QueueMark] = [:]
     /// Per gevolgde repo (`"{accountId}:{repo.lowercased()}"`) de branches met hun laatste commit
     /// van de vorige poll, zodat een push ook na een herstart te zien is; geprunet op `seenAt`.
@@ -49,6 +52,8 @@ public struct SeenState: Codable, Equatable, Sendable {
         tagFingerprints = try container.decodeIfPresent([String: String].self, forKey: .tagFingerprints) ?? [:]
         // Ontbreekt in seen.json van vóór de checks.
         checks = try container.decodeIfPresent([String: CheckMark].self, forKey: .checks) ?? [:]
+        // Ontbreekt in seen.json van vóór de reviewmeldingen: de eerste poll seedt dan stil.
+        reviews = try container.decodeIfPresent([String: ReviewMark].self, forKey: .reviews) ?? [:]
         // Ontbreekt in seen.json van vóór de melding "uit de rij": geen PR heeft dan een vorige stand.
         queued = try container.decodeIfPresent([String: QueueMark].self, forKey: .queued) ?? [:]
         // Ontbreekt in seen.json van vóór branches.
@@ -71,6 +76,7 @@ public struct SeenState: Codable, Equatable, Sendable {
         tagSeeded = tagSeeded.filter { now.timeIntervalSince($0.value) <= maxAge }
         coAuthors = coAuthors.filter { now.timeIntervalSince($0.value.at) <= maxAge }
         checks = checks.filter { now.timeIntervalSince($0.value.at) <= maxAge }
+        reviews = reviews.filter { now.timeIntervalSince($0.value.at) <= maxAge }
         queued = queued.filter { now.timeIntervalSince($0.value.at) <= maxAge }
         branchHeads = branchHeads.filter { now.timeIntervalSince($0.value.seenAt) <= maxAge }
         repoBranches = repoBranches.filter { now.timeIntervalSince($0.value.checkedAt) <= maxAge }
@@ -88,6 +94,7 @@ public struct SeenState: Codable, Equatable, Sendable {
         tagSeeded = tagSeeded.filter(isFresh)
         coAuthors = coAuthors.filter { isFresh($0.key, $0.value.at) }
         checks = checks.filter { isFresh($0.key, $0.value.at) }
+        reviews = reviews.filter { isFresh($0.key, $0.value.at) }
         queued = queued.filter { isFresh($0.key, $0.value.at) }
         branchHeads = branchHeads.filter { isFresh($0.key, $0.value.seenAt) }
         repoBranches = repoBranches.filter { isFresh($0.key, $0.value.checkedAt) }
@@ -100,6 +107,7 @@ public struct SeenState: Codable, Equatable, Sendable {
         tagSeeded = tagSeeded.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
         coAuthors = coAuthors.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
         checks = checks.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
+        reviews = reviews.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
         queued = queued.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
         branchHeads = branchHeads.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
         repoBranches = repoBranches.filter { key, _ in keyPrefixes.contains(where: { key.hasPrefix($0) }) }
@@ -162,6 +170,28 @@ public struct CheckMark: Codable, Equatable, Sendable {
         self.revision = revision
         self.checks = checks
         self.fetchedAt = fetchedAt
+        self.at = at
+    }
+}
+
+/// Wat de vorige poll van de reviews van één eigen PR bekend was: de ids van de reacties, wie
+/// goedkeurde en wie wijzigingen vroeg, of hij klaar was om te mergen (`nil`: onbekend), en `at`,
+/// de laatste keer dat de reviews echt opgehaald zijn (voor "verouderd" en het prunen).
+public struct ReviewMark: Codable, Equatable, Sendable {
+    public var commentIds: Set<String>
+    public var approvedBy: Set<String>
+    public var changesRequestedBy: Set<String>
+    public var isReady: Bool?
+    public var at: Date
+
+    public init(
+        commentIds: Set<String>, approvedBy: Set<String>, changesRequestedBy: Set<String>,
+        isReady: Bool?, at: Date
+    ) {
+        self.commentIds = commentIds
+        self.approvedBy = approvedBy
+        self.changesRequestedBy = changesRequestedBy
+        self.isReady = isReady
         self.at = at
     }
 }

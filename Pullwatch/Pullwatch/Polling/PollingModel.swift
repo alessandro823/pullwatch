@@ -175,6 +175,9 @@ final class PollingModel {
             checksForOwnPullRequests: config.notifications.checksFailed,
             // Instellingen, Bronnen: met CI-checks uit vraagt de poll geen checks (en meldt dus ook geen mislukte).
             fetchChecks: config.isEnabled(.ciChecks),
+            // Alleen reviews ophalen als er een soort melding voor aan staat.
+            fetchReviews: config.notifications.reviewComments || config.notifications.approvals
+                || config.notifications.changesRequested || config.notifications.readyToComplete,
             progress: { [weak self] progress in await self?.setPollProgress(progress) }
         )
         activePolls -= 1
@@ -194,6 +197,7 @@ final class PollingModel {
             completed: result.completedPullRequests,
             failedChecks: result.failedChecks,
             leftQueue: result.leftQueue,
+            reviewEvents: result.reviewEvents,
             settings: config.notifications,
             accounts: config.accounts
         )

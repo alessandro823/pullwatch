@@ -16,12 +16,20 @@ public enum NotificationKind: String, CaseIterable, Codable, Sendable, Identifia
     case agent
     /// Een nieuwe nieuwste versie van een package dat een gevolgde repo zelf publiceert.
     case publishedPackage
+    /// Een reactie op een eigen open PR.
+    case reviewComment
+    /// Een goedkeuring van een eigen open PR.
+    case approved
+    /// Wijzigingen gevraagd op een eigen open PR.
+    case changesRequested
+    /// Een eigen open PR is klaar om te mergen.
+    case readyToComplete
 
     public var id: Self { self }
 
     /// De soorten met een eigen schakelaar, in de volgorde van de instellingen.
     static let switchable: [NotificationKind] = [
-        .pullRequest, .merged, .checksFailed, .leftQueue, .release, .tag, .vulnerability, .securityAlert, .packageUpdate, .publishedPackage,
+        .pullRequest, .merged, .checksFailed, .readyToComplete, .changesRequested, .approved, .reviewComment, .leftQueue, .release, .tag, .vulnerability, .securityAlert, .packageUpdate, .publishedPackage,
     ]
 }
 
@@ -89,6 +97,14 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
     public var onlyUpdatesYouCanTake: Bool
     /// Standaard uit: een nieuwe versie van een eigen package (de Packages-sectie).
     public var publishedPackages: Bool
+    /// Standaard aan: een reactie op je eigen PR.
+    public var reviewComments: Bool
+    /// Standaard aan: een goedkeuring van je eigen PR.
+    public var approvals: Bool
+    /// Standaard aan: wijzigingen gevraagd op je eigen PR.
+    public var changesRequested: Bool
+    /// Standaard aan: je eigen PR is klaar om te mergen.
+    public var readyToComplete: Bool
     public var quietHours: QuietHours
     /// Het aantal ongelezen op het Dock-icoon, zolang er een venster open is.
     public var dockBadge: Bool
@@ -98,7 +114,8 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
     public init(
         pullRequests: Bool = true, merged: Bool = true, checksFailed: Bool = false, leftQueue: Bool = true, releases: Bool = true, tags: Bool = true,
         vulnerabilities: Bool = true, securityAlerts: Bool = false, packageUpdates: Bool = true,
-        onlyUpdatesYouCanTake: Bool = true, publishedPackages: Bool = false, quietHours: QuietHours = QuietHours(),
+        onlyUpdatesYouCanTake: Bool = true, publishedPackages: Bool = false, reviewComments: Bool = true, approvals: Bool = true,
+        changesRequested: Bool = true, readyToComplete: Bool = true, quietHours: QuietHours = QuietHours(),
         dockBadge: Bool = true, menuBarDot: Bool = true
     ) {
         self.pullRequests = pullRequests
@@ -112,6 +129,10 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
         self.packageUpdates = packageUpdates
         self.onlyUpdatesYouCanTake = onlyUpdatesYouCanTake
         self.publishedPackages = publishedPackages
+        self.reviewComments = reviewComments
+        self.approvals = approvals
+        self.changesRequested = changesRequested
+        self.readyToComplete = readyToComplete
         self.quietHours = quietHours
         self.dockBadge = dockBadge
         self.menuBarDot = menuBarDot
@@ -135,6 +156,10 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
         packageUpdates = try value(.packageUpdates, defaults.packageUpdates)
         onlyUpdatesYouCanTake = try value(.onlyUpdatesYouCanTake, defaults.onlyUpdatesYouCanTake)
         publishedPackages = try value(.publishedPackages, defaults.publishedPackages)
+        reviewComments = try value(.reviewComments, defaults.reviewComments)
+        approvals = try value(.approvals, defaults.approvals)
+        changesRequested = try value(.changesRequested, defaults.changesRequested)
+        readyToComplete = try value(.readyToComplete, defaults.readyToComplete)
         quietHours = try c.decodeIfPresent(QuietHours.self, forKey: .quietHours) ?? defaults.quietHours
         dockBadge = try value(.dockBadge, defaults.dockBadge)
         menuBarDot = try value(.menuBarDot, defaults.menuBarDot)
@@ -155,6 +180,10 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
             case .securityAlert: securityAlerts
             case .packageUpdate: packageUpdates
             case .publishedPackage: publishedPackages
+            case .reviewComment: reviewComments
+            case .approved: approvals
+            case .changesRequested: changesRequested
+            case .readyToComplete: readyToComplete
             case .appUpdate, .account, .agent: true
             }
         }
@@ -170,6 +199,10 @@ public struct NotificationSettings: Codable, Equatable, Sendable {
             case .securityAlert: securityAlerts = newValue
             case .packageUpdate: packageUpdates = newValue
             case .publishedPackage: publishedPackages = newValue
+            case .reviewComment: reviewComments = newValue
+            case .approved: approvals = newValue
+            case .changesRequested: changesRequested = newValue
+            case .readyToComplete: readyToComplete = newValue
             case .appUpdate, .account, .agent: break
             }
         }

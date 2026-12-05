@@ -31,6 +31,7 @@ extension WatchKind {
         case .tags: "Tags"
         case .branches: "Branches"
         case .merged: "Gemerged"
+        case .reviews: "Reviews"
         }
     }
 
@@ -40,6 +41,7 @@ extension WatchKind {
         case .tags: "Nieuwe tags en releases in het menu, de geschiedenis en de meldingen"
         case .branches: "Pushes naar branches in de sectie Branches, zonder melding"
         case .merged: "Een melding en een regel in de geschiedenis als een gevolgde PR gemerged wordt (in Azure DevOps heet dat completed)"
+        case .reviews: "Een melding als iemand op je eigen PR reageert, hem goedkeurt of wijzigingen vraagt, en als hij klaar is om te mergen (in Azure DevOps heet dat completen)"
         }
     }
 
@@ -49,6 +51,7 @@ extension WatchKind {
         case .tags: Text("Tags van \(repo) volgen", comment: "Repo")
         case .branches: Text("Branches van \(repo) volgen", comment: "Repo")
         case .merged: Text("Gemergde PR's van \(repo) volgen", comment: "Repo")
+        case .reviews: Text("Reviews op je PR's in \(repo) volgen", comment: "Repo")
         }
     }
 
@@ -58,6 +61,7 @@ extension WatchKind {
         case .tags: Text("Alle tags van \(owner) volgen", comment: "Gebruiker of organisatie")
         case .branches: Text("Alle branches van \(owner) volgen", comment: "Gebruiker of organisatie")
         case .merged: Text("Alle gemergde PR's van \(owner) volgen", comment: "Gebruiker of organisatie")
+        case .reviews: Text("Alle reviews op je PR's in \(owner) volgen", comment: "Gebruiker of organisatie")
         }
     }
 
@@ -68,6 +72,7 @@ extension WatchKind {
         case .tags: Text("Alle tags van de andere repositories volgen")
         case .branches: Text("Alle branches van de andere repositories volgen")
         case .merged: Text("Alle gemergde PR's van de andere repositories volgen")
+        case .reviews: Text("Alle reviews op je PR's in de andere repositories volgen")
         }
     }
 
@@ -78,11 +83,19 @@ extension WatchKind {
         // Wordt niet getoond: branches hebben geen meldingsvinkje (`hasNotification`).
         case .branches: "Branches"
         case .merged: "Melding als een PR gemerged wordt"
+        case .reviews: "Melding bij reviews op je PR's"
         }
     }
 
-    /// Branches melden niet: ze staan alleen in de sectie Branches.
-    var hasNotification: Bool { self != .branches }
+    /// Branches melden niet (ze staan alleen in de sectie Branches) en reviews hebben geen
+    /// eigen vinkje: hun meldingen zet je aan en uit in Instellingen, Meldingen.
+    var hasNotification: Bool { self != .branches && self != .reviews }
+
+    /// De soorten die een account van deze dienst laat volgen: Reviews alleen als de dienst ze
+    /// leest (`ProviderKind.supportsReviews`).
+    static func available(for provider: ProviderKind) -> [WatchKind] {
+        allCases.filter { $0 != .reviews || provider.supportsReviews }
+    }
 
     /// De soorten met een eigen meldingsvinkje.
     static let notifying = allCases.filter(\.hasNotification)
@@ -99,7 +112,7 @@ extension NewRepoDefault {
 }
 
 /// De repositories van een account: per eigenaar (of Azure DevOps-project) een sectie met per
-/// repo vier vinkjes (PR's, tags, branches, gemerged) in vaste kolommen, en in de kop per kolom "alle".
+/// repo de vinkjes (PR's, tags, branches, gemerged en reviews) in vaste kolommen, en in de kop per kolom "alle".
 /// Daaronder "Andere repositories": losse repo's die je zelf toevoegt (`Account.extraRepos`).
 /// Meldingen per soort zitten in het contextmenu van een rij en op de repo-pagina. Hoort in
 /// een `Form`.
@@ -249,7 +262,7 @@ private struct OwnerHeader: View {
             Spacer()
             // Zonder losse repo's zijn er geen kolommen om aan te vinken.
             if !repos.isEmpty || owner != nil {
-                ForEach(WatchKind.allCases) { kind in
+                ForEach(WatchKind.available(for: account.kind)) { kind in
                     VStack(spacing: 2) {
                         Text(kind.columnTitle)
                             .font(.caption)
@@ -270,7 +283,7 @@ private struct OwnerHeader: View {
     }
 }
 
-/// Eén repo: de naam en vier vinkjes. Gemerged kan alleen met PR's aan; PR's aan of uit zet de
+/// Eén repo: de naam en de vinkjes. Gemerged kan alleen met PR's aan; PR's aan of uit zet de
 /// branches mee. Rechtermuisklik (en
 /// VoiceOver-acties): de meldingen per soort en de pagina van de repo. Een losse repo toont zijn
 /// eigenaar erbij, eventueel hoe hij gelezen wordt, en is weg te halen (menu of Delete).
@@ -316,7 +329,7 @@ private struct RepoWatchRow: View {
                 }
             }
             Spacer()
-            ForEach(WatchKind.allCases) { kind in
+            ForEach(WatchKind.available(for: account.kind)) { kind in
                 Toggle(isOn: $account[repo, follows: kind]) {
                     kind.followLabel(repo)
                 }

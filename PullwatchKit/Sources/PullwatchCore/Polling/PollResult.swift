@@ -50,6 +50,29 @@ public struct PollResult: Equatable, Sendable {
     /// `PullRequest.leftQueue` (en de reden als de dienst die gaf), gesorteerd op `createdAt`.
     /// Voor de melding "Uit de rij" en de geschiedenis.
     public var leftQueue: [PullRequest] = []
+    /// Wat er sinds de vorige poll gebeurde op eigen open PR's: reacties, goedkeuringen,
+    /// gevraagde wijzigingen en klaar om te mergen. Gesorteerd op `createdAt` van de PR, dan soort.
+    public var reviewEvents: [ReviewEvent] = []
+}
+
+/// Iets nieuws in de reviews van een eigen open PR, voor de meldingen over reviews.
+public struct ReviewEvent: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable { case comments, approved, changesRequested, ready }
+
+    public var kind: Kind
+    /// De open PR, met `reviews` ingevuld.
+    public var pullRequest: PullRequest
+    /// Namen, in volgorde van binnenkomst, zonder dubbelen.
+    public var people: [String]
+    /// Aantal nieuwe reacties; 0 bij de andere soorten.
+    public var count: Int
+
+    public init(kind: Kind, pullRequest: PullRequest, people: [String], count: Int = 0) {
+        self.kind = kind
+        self.pullRequest = pullRequest
+        self.people = people
+        self.count = count
+    }
 }
 
 /// Voortgang van één `PollEngine.poll`: hoeveel accounts klaar zijn van hoeveel, en welk account

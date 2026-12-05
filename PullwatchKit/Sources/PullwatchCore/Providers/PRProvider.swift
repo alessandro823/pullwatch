@@ -33,11 +33,15 @@ public protocol PRProvider: Sendable {
     /// een PR die de provider niet (meer) vindt ontbreekt; weigert de dienst de checks
     /// (rechten), dan `.needsPermission`.
     func checks(of pullRequests: [PullRequest]) async throws -> [String: PRChecks]
-    /// Co-auteurs en checks in één keer: `coAuthorsOf` en `checksOf` zijn de dedupKeys van de
-    /// PR's die elk nodig hebben. GitHub vraagt ze samen in dezelfde GraphQL-verzoeken; de
-    /// standaard roept `coAuthors(of:)` en `checks(of:)` los aan, en een fout van de een laat de
+    /// De reviews en reacties van deze PR's, per `PullRequest.dedupKey`. Een PR die de provider
+    /// niet (meer) vindt ontbreekt; weigert de dienst ze (rechten), dan `.needsPermission`.
+    /// Standaard leeg (een dienst zonder reviews).
+    func reviews(of pullRequests: [PullRequest]) async throws -> [String: PRReviews]
+    /// Co-auteurs, checks en reviews in één keer: `coAuthorsOf`, `checksOf` en `reviewsOf` zijn de
+    /// dedupKeys van de PR's die elk nodig hebben. GitHub vraagt ze samen in dezelfde GraphQL-verzoeken; de
+    /// standaard roept `coAuthors(of:)`, `checks(of:)` en `reviews(of:)` los aan, en een fout van de een laat de
     /// ander staan.
-    func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>) async throws -> PRDetails
+    func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>, reviewsOf: Set<String>) async throws -> PRDetails
     /// Alle bestandspaden (zonder leidende "/") op `ref` (tagnaam) of zonder ref op de default branch;
     /// een lege repo geeft een lege lijst.
     func filePaths(in repo: String, ref: String?) async throws -> [String]
@@ -123,9 +127,12 @@ extension PRProvider {
 
     public func checks(of pullRequests: [PullRequest]) async throws -> [String: PRChecks] { [:] }
 
-    public func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>) async throws -> PRDetails {
+    public func reviews(of pullRequests: [PullRequest]) async throws -> [String: PRReviews] { [:] }
+
+    public func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>, reviewsOf: Set<String>) async throws -> PRDetails {
         let forCoAuthors = pullRequests.filter { coAuthorsOf.contains($0.dedupKey) }
         let forChecks = pullRequests.filter { checksOf.contains($0.dedupKey) }
+        let forReviews = pullRequests.filter { reviewsOf.contains($0.dedupKey) }
         var details = PRDetails()
         var failure: (any Error)?
         if !forCoAuthors.isEmpty {
@@ -134,8 +141,11 @@ extension PRProvider {
         if !forChecks.isEmpty {
             do { details.checks = try await checks(of: forChecks) } catch { failure = failure ?? error }
         }
+        if !forReviews.isEmpty {
+            do { details.reviews = try await reviews(of: forReviews) } catch { failure = failure ?? error }
+        }
         // Alleen als niets lukte een fout; anders telt wat er wel is.
-        if let failure, details.coAuthors.isEmpty, details.checks.isEmpty { throw failure }
+        if let failure, details.coAuthors.isEmpty, details.checks.isEmpty, details.reviews.isEmpty { throw failure }
         return details
     }
 
@@ -152,9 +162,11 @@ extension PRProvider {
 public struct PRDetails: Equatable, Sendable {
     public var coAuthors: [String: [Person]]
     public var checks: [String: PRChecks]
+    public var reviews: [String: PRReviews]
 
-    public init(coAuthors: [String: [Person]] = [:], checks: [String: PRChecks] = [:]) {
+    public init(coAuthors: [String: [Person]] = [:], checks: [String: PRChecks] = [:], reviews: [String: PRReviews] = [:]) {
         self.coAuthors = coAuthors
         self.checks = checks
+        self.reviews = reviews
     }
 }

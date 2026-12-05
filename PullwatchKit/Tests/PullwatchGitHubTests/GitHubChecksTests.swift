@@ -68,7 +68,7 @@ import Synchronization
         """#)
         let both = pr(1)
 
-        let details = try await provider.details(of: [both], coAuthorsOf: [both.dedupKey], checksOf: [both.dedupKey])
+        let details = try await provider.details(of: [both], coAuthorsOf: [both.dedupKey], checksOf: [both.dedupKey], reviewsOf: [])
 
         #expect(http.requests.count == 1)
         #expect(details.coAuthors[both.dedupKey]?.map(\.handle) == ["mona"])
@@ -81,7 +81,7 @@ import Synchronization
         http.on("api.github.com/graphql", body: #"{"data":{}}"#)
         let onlyAuthors = pr(1), onlyChecks = pr(2)
 
-        _ = try await provider.details(of: [onlyAuthors, onlyChecks], coAuthorsOf: [onlyAuthors.dedupKey], checksOf: [onlyChecks.dedupKey])
+        _ = try await provider.details(of: [onlyAuthors, onlyChecks], coAuthorsOf: [onlyAuthors.dedupKey], checksOf: [onlyChecks.dedupKey], reviewsOf: [])
 
         let query = try body(http.requests.first)
         let first = try #require(query.range(of: "pr1:"))
@@ -101,7 +101,7 @@ import Synchronization
         """#)
         let pull = pr(1)
 
-        let details = try await provider.details(of: [pull], coAuthorsOf: [pull.dedupKey], checksOf: [pull.dedupKey])
+        let details = try await provider.details(of: [pull], coAuthorsOf: [pull.dedupKey], checksOf: [pull.dedupKey], reviewsOf: [])
 
         #expect(details.checks[pull.dedupKey] == .needsPermission)
         #expect(details.coAuthors[pull.dedupKey]?.map(\.handle) == ["mona"])
@@ -116,7 +116,7 @@ import Synchronization
         let provider = GitHubProvider(accountId: fixedAccountId, owner: "acme", tokenSource: StaticTokenSource(token: "t"), http: SwitchingClient(first: refusing, then: http))
         let pull = pr(1)
 
-        let details = try await provider.details(of: [pull], coAuthorsOf: [pull.dedupKey], checksOf: [pull.dedupKey])
+        let details = try await provider.details(of: [pull], coAuthorsOf: [pull.dedupKey], checksOf: [pull.dedupKey], reviewsOf: [])
 
         #expect(details.checks[pull.dedupKey] == .needsPermission)
         #expect(details.coAuthors[pull.dedupKey] == [])
@@ -131,7 +131,7 @@ import Synchronization
         let provider = provider
         let pull = pr(1)
 
-        let first = try await provider.details(of: [pull], coAuthorsOf: [pull.dedupKey], checksOf: [pull.dedupKey])
+        let first = try await provider.details(of: [pull], coAuthorsOf: [pull.dedupKey], checksOf: [pull.dedupKey], reviewsOf: [])
         _ = try await provider.checks(of: [pull])
 
         #expect(first.checks[pull.dedupKey] == .counts(CheckCounts()))
