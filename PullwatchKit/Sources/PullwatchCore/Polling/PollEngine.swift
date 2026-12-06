@@ -159,6 +159,20 @@ public actor PollEngine {
     public func branchTrees() -> [RepoBranches] {
         Array(state.repoBranches.values)
     }
+
+    /// De bomen als ze veranderden sinds `revision` (nil: altijd), anders nil. De app vraagt dit
+    /// elke tick; het vergelijken gebeurt hier, zodat de main thread alleen een nieuwe boom krijgt.
+    public func branchTrees(ifChangedSince revision: Int?) -> (revision: Int, trees: [RepoBranches])? {
+        if state.repoBranches != servedTrees {
+            servedTrees = state.repoBranches
+            treesRevision += 1
+        }
+        guard revision != treesRevision else { return nil }
+        return (treesRevision, Array(servedTrees.values))
+    }
+    /// Wat `branchTrees(ifChangedSince:)` het laatst gaf, met zijn nummer.
+    private var servedTrees: [String: RepoBranches] = [:]
+    private var treesRevision = 0
     private var schedules: [UUID: Schedule] = [:]
     private var statuses: [UUID: AccountState] = [:]
     private var inFlight: Set<UUID> = []

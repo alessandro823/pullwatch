@@ -10,16 +10,20 @@ public struct BranchLog: Codable, Equatable, Sendable {
     }
 
     /// Dubbele id's worden genegeerd; daarna staat alles op `pushedAt`, nieuwste eerst.
-    public mutating func add(_ new: [BranchPush]) {
+    /// Geeft `true` als er iets bij kwam.
+    @discardableResult
+    public mutating func add(_ new: [BranchPush]) -> Bool {
+        guard !new.isEmpty else { return false }
         var known = Set(pushes.map(\.id))
         let added = new.filter { known.insert($0.id).inserted }
-        guard !added.isEmpty else { return }
+        guard !added.isEmpty else { return false }
         // Stabiel sorteren (index als tiebreak), zodat bestaande rijen bij gelijke tijd vooraan blijven.
         pushes = (pushes + added).enumerated()
             .sorted { $0.element.pushedAt != $1.element.pushedAt
                 ? $0.element.pushedAt > $1.element.pushedAt
                 : $0.offset < $1.offset }
             .map(\.element)
+        return true
     }
 
     /// Verwijdert pushes ouder dan de bewaartermijn. Geeft `true` als er iets is verwijderd.

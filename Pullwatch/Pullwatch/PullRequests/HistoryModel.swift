@@ -8,13 +8,12 @@ nonisolated private let logger = Log(category: "app")
 /// het aantal ongelezen op het Dock-icoon en de statistieken eruit.
 @Observable
 final class HistoryModel {
-    private(set) var history: History {
-        didSet {
-            statsCache.removeAll()
-            didChangeHistory()
-            recomputeMenu()
-        }
-    }
+    /// Alleen via `update(_:_:)` aanpassen, nooit met `history.x()`: dat kopieert alle items en
+    /// zou het overzicht en het menu bij elke aanroep opnieuw laten uitrekenen.
+    private(set) var history: History
+    /// Telt elke wijziging van `history`: een view die moet weten dat er iets veranderde, kijkt
+    /// hiernaar in plaats van de hele geschiedenis te vergelijken.
+    private(set) var revision = 0
 
     /// Voor het menu, bijgewerkt als de geschiedenis verandert (niet bij elke keer tekenen).
     private(set) var menuPullRequests: [HistoryItem] = []
@@ -23,7 +22,7 @@ final class HistoryModel {
     private(set) var unreadCount = 0
 
     /// Na elke wijziging van `history`; `AppModel` werkt er het overzicht mee bij.
-    @ObservationIgnored var didChangeHistory: () -> Void = {}
+    @ObservationIgnored var didChangeHistory: (HistoryChange) -> Void = { _ in }
     @ObservationIgnored private var statsCache = ActivityStatsCache()
     @ObservationIgnored private let services: AppServices
     @ObservationIgnored private let accounts: AccountsModel
@@ -139,20 +138,26 @@ final class HistoryModel {
     }
 
     func markRead(_ key: String) {
-        history.markRead(key)
-        save()
+        update(.readState) { history in
+            guard history.items.contains(where: { $0.id == key && !$0.isRead }) else { return false }
+            history.markRead(key)
+            return true
+        }
         removeReadNotifications()
     }
 
     func markAllRead() {
-        history.markAllRead()
-        save()
+        update(.readState) { history in
+            guard history.unreadCount > 0 else { return false }
+            history.markAllRead()
+            return true
+        }
         removeReadNotifications()
     }
 
     /// Gelezen of ongelezen voor deze PR's en tags (de selectie, of alles wat een lijst toont).
     func setRead(_ ids: Set<String>, _ isRead: Bool) {
-        if history.setRead(ids, isRead) { save() }
+        update(.readState) { $0.setRead(ids, isRead) }
         if isRead { removeReadNotifications() }
     }
 
@@ -168,41 +173,45 @@ final class HistoryModel {
     /// Neemt op wat een poll vond: nieuwe PR's en tags ongelezen, wat de sync bracht gelezen,
     /// en ruimt op wat buiten de bewaartermijn valt.
     func apply(_ result: PollResult, retention: HistoryRetention, now: Date) {
-        var changed = false
-        let hasNotified = !result.newPullRequests.isEmpty || !result.newTags.isEmpty
-        if hasNotified {
-            history.add(pullRequests: result.newPullRequests, tags: result.newTags, at: now)
-            changed = true
+        let hidingDrafts = Self.hidingDrafts(accounts.config)
+        var removedDrafts = false
+        update(.items) { history in
+            var changed = false
+            if !result.newPullRequests.isEmpty || !result.newTags.isEmpty {
+                history.add(pullRequests: result.newPullRequests, tags: result.newTags, at: now)
+                changed = true
+            }
+            // Na add: een gemelde PR staat dan al ongelezen in de geschiedenis en blijft dat.
+            // PR's van vóór de bewaartermijn niet toevoegen: die zou prune meteen weer verwijderen.
+            let cutoff = retention.maxAge.map { now - $0 }
+            // Drafts zonder melding komen er net zo in: gelezen, op hun plek.
+            let synced = result.syncedPullRequests + result.quietPullRequests
+            if !synced.isEmpty, history.merge(synced: synced, notBefore: cutoff) { changed = true }
+            // Bestaande tags uit de eerste tag-poll van een repo: gelezen, zonder melding.
+            if !result.syncedTags.isEmpty, history.merge(syncedTags: result.syncedTags, notBefore: cutoff) { changed = true }
+            // Bekende tags krijgen hun auteur en release bij, zonder melding en op hun plek.
+            if history.update(tags: result.updatedTags) { changed = true }
+            // De checks (CI) van PR's die er al staan, op hun plek en zonder melding.
+            if history.update(checks: result.checks) { changed = true }
+            // Of open PR's in de rij staan om vanzelf te mergen, op hun plek en zonder melding.
+            if history.update(mergeQueues: result.mergeQueues) { changed = true }
+            if history.update(leftQueue: result.leftQueue) { changed = true }
+            // Of open PR's een draft zijn, ook gemelde: klaar voor review of terug naar draft.
+            if history.update(drafts: result.drafts) { changed = true }
+            // Na de draft-stand: een PR die terug naar draft ging bij een account dat drafts verbergt.
+            removedDrafts = history.removeDrafts(ofAccounts: hidingDrafts)
+            if removedDrafts { changed = true }
+            if history.prune(now: now, retention: retention) { changed = true }
+            return changed
         }
-        // Na add: een gemelde PR staat dan al ongelezen in de geschiedenis en blijft dat.
-        // PR's van vóór de bewaartermijn niet toevoegen: die zou prune meteen weer verwijderen.
-        let cutoff = retention.maxAge.map { now - $0 }
-        // Drafts zonder melding komen er net zo in: gelezen, op hun plek.
-        if history.merge(synced: result.syncedPullRequests + result.quietPullRequests, notBefore: cutoff) { changed = true }
-        // Bestaande tags uit de eerste tag-poll van een repo: gelezen, zonder melding.
-        if history.merge(syncedTags: result.syncedTags, notBefore: cutoff) { changed = true }
-        // Bekende tags krijgen hun auteur en release bij, zonder melding en op hun plek.
-        if history.update(tags: result.updatedTags) { changed = true }
-        // De checks (CI) van PR's die er al staan, op hun plek en zonder melding.
-        if history.update(checks: result.checks) { changed = true }
-        // Of open PR's in de rij staan om vanzelf te mergen, op hun plek en zonder melding.
-        if history.update(mergeQueues: result.mergeQueues) { changed = true }
-        if history.update(leftQueue: result.leftQueue) { changed = true }
-        // Of open PR's een draft zijn, ook gemelde: klaar voor review of terug naar draft.
-        if history.update(drafts: result.drafts) { changed = true }
-        // Na de draft-stand: een PR die terug naar draft ging bij een account dat drafts verbergt.
-        let removedDrafts = history.removeDrafts(ofAccounts: Self.hidingDrafts(accounts.config))
-        if removedDrafts { changed = true }
-        if history.prune(now: now, retention: retention) { changed = true }
-        if changed { save() }
         if removedDrafts { removeReadNotifications() }
     }
 
     /// Na het bewaren van een account: zet je "Draft-PR's tonen" uit, dan gaan de drafts die er
     /// al stonden meteen weg, niet pas na de volgende poll.
     func removeHiddenDrafts() {
-        guard history.removeDrafts(ofAccounts: Self.hidingDrafts(accounts.config)) else { return }
-        save()
+        let hidingDrafts = Self.hidingDrafts(accounts.config)
+        guard update(.items, { $0.removeDrafts(ofAccounts: hidingDrafts) }) else { return }
         removeReadNotifications()
     }
 
@@ -213,19 +222,33 @@ final class HistoryModel {
 
     /// Ruimt op wat buiten een (nieuwe) bewaartermijn valt.
     func prune(retention: HistoryRetention) {
-        if history.prune(now: Date(), retention: retention) { save() }
+        update(.items) { $0.prune(now: Date(), retention: retention) }
     }
 
     func removeAccount(_ id: UUID) {
-        history.removeAccount(id)
+        update(.items) { history in
+            let before = history.items.count
+            history.removeAccount(id)
+            return history.items.count != before
+        }
+    }
+
+    /// Werkt de geschiedenis bij op één kopie. `body` geeft terug of er iets veranderde; alleen
+    /// dan komt de kopie terug, worden overzicht en menu bijgewerkt en wordt er bewaard.
+    @discardableResult
+    private func update(_ change: HistoryChange, _ body: (inout History) -> Bool) -> Bool {
+        var updated = history
+        guard body(&updated) else { return false }
+        history = updated
+        revision += 1
+        statsCache.removeAll()
+        didChangeHistory(change)
+        recomputeMenu()
         save()
+        return true
     }
 
     private func save() {
-        do {
-            try services.historyStore.save(history)
-        } catch {
-            logger.error("history opslaan mislukt: \(error.localizedDescription)")
-        }
+        services.historyStore.schedule(history)
     }
 }

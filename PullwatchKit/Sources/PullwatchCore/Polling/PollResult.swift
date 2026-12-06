@@ -75,6 +75,11 @@ public struct ReviewEvent: Equatable, Sendable {
     }
 }
 
+extension PollResult {
+    /// Een poll zonder nieuws; de lege init is buiten de module niet te zien.
+    public static var empty: PollResult { PollResult() }
+}
+
 /// Voortgang van één `PollEngine.poll`: hoeveel accounts klaar zijn van hoeveel, en welk account
 /// er een eerste geschiedenis-sync (volledige backfill) doet; nil als er geen bij zit.
 public struct PollProgress: Equatable, Sendable {

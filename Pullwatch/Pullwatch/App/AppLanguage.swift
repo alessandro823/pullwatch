@@ -45,6 +45,9 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     @MainActor static func relaunch() {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
+        // De nieuwe instantie leest de bestanden meteen: wat nog op de rustperiode wacht moet er
+        // dan al staan, anders schrijft hij straks zijn oudere stand eroverheen.
+        AppModel.shared.services.flushStores()
         Task {
             do {
                 _ = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)

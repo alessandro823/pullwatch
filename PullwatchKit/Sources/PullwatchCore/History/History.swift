@@ -231,12 +231,14 @@ public struct History: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func removeDrafts(ofAccounts accounts: Set<UUID>) -> Bool {
         guard !accounts.isEmpty else { return false }
-        let before = items.count
-        items.removeAll { item in
+        func isHidden(_ item: HistoryItem) -> Bool {
             guard case .pullRequest(let pr) = item.entry else { return false }
             return pr.state == .open && pr.isDraft && accounts.contains(pr.accountId)
         }
-        return items.count != before
+        // Eerst kijken: removeAll kopieert alle items, ook als er niets weg hoeft.
+        guard items.contains(where: isHidden) else { return false }
+        items.removeAll(where: isHidden)
+        return true
     }
 
     /// Zet bij de PR's in de geschiedenis dat ze uit de rij gingen zonder te mergen
@@ -287,9 +289,10 @@ public struct History: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func prune(now: Date, retention: HistoryRetention) -> Bool {
         guard let maxAge = retention.maxAge else { return false }
-        let before = items.count
+        // Eerst kijken: removeAll kopieert alle items, ook als er niets weg hoeft.
+        guard items.contains(where: { now.timeIntervalSince($0.detectedAt) > maxAge }) else { return false }
         items.removeAll { now.timeIntervalSince($0.detectedAt) > maxAge }
-        return items.count != before
+        return true
     }
 
     public func latest(_ kind: ItemKind, limit: Int) -> [HistoryItem] {

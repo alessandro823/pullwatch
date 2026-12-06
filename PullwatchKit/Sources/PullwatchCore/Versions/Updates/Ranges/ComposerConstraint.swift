@@ -10,13 +10,17 @@ enum ComposerConstraint {
         var spec = text.trimmingCharacters(in: .whitespaces)
         // Inline alias "1.0.x-dev as 1.0.0": wat geïnstalleerd wordt is het eerste deel.
         if let alias = spec.range(of: " as ") { spec = String(spec[..<alias.lowerBound]) }
-        spec = spec.replacing(/#\S*/, with: "")
+        // Een regex-literal wordt bij elke aanroep gebouwd: alleen als zijn teken erin staat.
+        if spec.contains("#") { spec = spec.replacing(/#\S*/, with: "") }
         var allowsPrereleases = false
-        if spec.firstMatch(of: /@(?i:dev|alpha|beta|rc)\b/) != nil { allowsPrereleases = true }
-        spec = spec.replacing(/@(?i:dev|alpha|beta|rc|stable)\b/, with: "")
+        if spec.contains("@") {
+            if spec.firstMatch(of: /@(?i:dev|alpha|beta|rc)\b/) != nil { allowsPrereleases = true }
+            spec = spec.replacing(/@(?i:dev|alpha|beta|rc|stable)\b/, with: "")
+        }
         guard !spec.contains("dev-") else { return nil }
         var alternatives: [[VersionRange.Comparator]] = []
-        for part in spec.split(separator: /\s*\|\|?\s*/) {
+        let parts = spec.contains("|") ? spec.split(separator: /\s*\|\|?\s*/) : (spec.isEmpty ? [] : [spec[...]])
+        for part in parts {
             guard let set = comparators(String(part)) else { return nil }
             alternatives.append(set)
         }
