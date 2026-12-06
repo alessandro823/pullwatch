@@ -38,6 +38,7 @@ struct NotificationContentBuilder {
         // Bij een PR het nummer achter de repo, met het teken van de dienst van het account.
         let subtitle = switch item {
         case .pullRequest(let pr), .merged(let pr), .checksFailed(let pr), .leftQueue(let pr): account.map { pr.repoAndNumber($0.kind) } ?? key.repo
+        case .review(let event): account.map { event.pullRequest.repoAndNumber($0.kind) } ?? key.repo
         case .tag: key.repo
         }
         switch item {
@@ -61,6 +62,10 @@ struct NotificationContentBuilder {
             url = pr.webURL
             avatar = authorAvatar(pr, account: account)
             glyph = Self.leftQueueGlyph([pr])
+        case .review(let event):
+            title = reviewTitle(event)
+            body = [event.pullRequest.title]
+            url = event.pullRequest.webURL
         case .tag(let tag):
             title = tagTitle(tag)
             body = [tag.releaseTitle, byline(tag.release?.authorLogin ?? tag.authorName, others: [])]
@@ -109,6 +114,14 @@ struct NotificationContentBuilder {
             String(localized: "Checks van \(count) pull requests mislukt", bundle: bundle, comment: "Meldingstitel; aantal eigen PR's in één repo waarvan de checks mislukten")
         case .leftQueue?:
             String(localized: "\(count) pull requests mergen niet meer vanzelf", bundle: bundle, comment: "Meldingstitel; aantal PR's in één repo die uit de merge queue of merge train gingen, of waarvan auto-merge of auto-complete uitging, zonder te mergen")
+        case .reviewComment?:
+            String(localized: "Nieuwe comments op \(count) pull requests", bundle: bundle, comment: "Meldingstitel; aantal eigen PR's in één repo met nieuwe comments")
+        case .approved?:
+            String(localized: "\(count) pull requests goedgekeurd", bundle: bundle, comment: "Meldingstitel; aantal eigen PR's in één repo die zijn goedgekeurd")
+        case .changesRequested?:
+            String(localized: "Wijzigingen gevraagd op \(count) pull requests", bundle: bundle, comment: "Meldingstitel; aantal eigen PR's in één repo waarop wijzigingen zijn gevraagd")
+        case .readyToComplete?:
+            String(localized: "\(count) pull requests klaar om te mergen", bundle: bundle, comment: "Meldingstitel; aantal eigen PR's in één repo die klaar zijn om te mergen")
         case .release?:
             String(localized: "\(count) nieuwe releases", bundle: bundle, comment: "Meldingstitel; aantal nieuwe releases in één repo")
         case .tag?:
@@ -119,6 +132,7 @@ struct NotificationContentBuilder {
         let names = items.map { item in
             switch item {
             case .pullRequest(let pr), .merged(let pr), .checksFailed(let pr), .leftQueue(let pr): pr.title
+            case .review(let event): event.pullRequest.title
             case .tag(let tag): tag.releaseTitle.map { "\(tag.name) \($0)" } ?? tag.name
             }
         }
@@ -389,6 +403,26 @@ struct NotificationContentBuilder {
     /// "1 van 8 checks mislukt", onder de titel van de PR.
     private func failedLine(_ counts: CheckCounts) -> String {
         String(localized: "\(counts.failed) van \(counts.total) checks mislukt", bundle: bundle, comment: "Melding; aantal mislukte checks, totaal")
+    }
+
+    /// De titel van een reviewmelding op een eigen PR; het werkwoord volgt het aantal mensen.
+    private func reviewTitle(_ event: ReviewEvent) -> String {
+        let names = event.people.formatted(.list(type: .and))
+        switch event.kind {
+        case .ready:
+            return String(localized: "Klaar om te mergen", bundle: bundle, comment: "Meldingstitel; een eigen PR heeft genoeg goedkeuringen en geslaagde checks")
+        case .changesRequested:
+            return event.people.count > 1
+                ? String(localized: "\(names) vragen wijzigingen", bundle: bundle, comment: "Meldingstitel; namen van twee of meer mensen die wijzigingen vragen op een eigen PR")
+                : String(localized: "\(names) vraagt wijzigingen", bundle: bundle, comment: "Meldingstitel; naam van wie wijzigingen vraagt op een eigen PR")
+        case .approved:
+            return event.people.count > 1
+                ? String(localized: "\(names) keurden goed", bundle: bundle, comment: "Meldingstitel; namen van twee of meer mensen die een eigen PR goedkeurden")
+                : String(localized: "\(names) keurde goed", bundle: bundle, comment: "Meldingstitel; naam van wie een eigen PR goedkeurde")
+        case .comments:
+            let count = event.count
+            return String(localized: "\(count) nieuwe comments van \(names)", bundle: bundle, comment: "Meldingstitel; aantal nieuwe comments op een eigen PR en de namen van wie ze schreef")
+        }
     }
 
     /// Uit welke rij de PR ging zonder te mergen.

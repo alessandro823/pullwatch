@@ -60,7 +60,7 @@ struct RepoOverviewTab: View {
                 }
             }
             if let account {
-                RepoWatchSection(watch: Bindable(app)[watch: summary.repo, account: account.id])
+                RepoWatchSection(watch: Bindable(app)[watch: summary.repo, account: account.id], provider: account.kind)
             }
         }
         .formStyle(.grouped)

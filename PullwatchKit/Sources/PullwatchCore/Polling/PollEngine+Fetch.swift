@@ -11,6 +11,7 @@ extension PollEngine {
         knownUserId: String?,
         coAuthorRevisions: [String: String?],
         checkRequest: CheckRequest,
+        fetchReviews: Bool,
         tagRepos: TagRepos,
         fetchTags: Bool,
         sync: SyncRequest?
@@ -40,7 +41,8 @@ extension PollEngine {
                 settings: tagRepos.account.filterSettings,
                 userId: userId,
                 coAuthorRevisions: coAuthorRevisions,
-                checks: checkRequest
+                checks: checkRequest,
+                fetchReviews: fetchReviews
             )
             return .success(Fetched(
                 userId: userId,
@@ -60,6 +62,8 @@ extension PollEngine {
                 syncError: syncError,
                 coAuthors: details.coAuthors,
                 checks: details.checks,
+                reviews: details.reviews,
+                reviewSelection: details.reviewSelection,
                 listedRepos: tags.listed
             ))
         } catch let error as ProviderError {
@@ -151,8 +155,14 @@ extension PollEngine {
         settings: FilterSettings,
         userId: String,
         coAuthorRevisions known: [String: String?],
-        checks request: CheckRequest
-    ) async -> (coAuthors: [String: (revision: String?, people: [Person])], checks: [String: (revision: String?, checks: PRChecks)]) {
+        checks request: CheckRequest,
+        fetchReviews: Bool
+    ) async -> (
+        coAuthors: [String: (revision: String?, people: [Person])],
+        checks: [String: (revision: String?, checks: PRChecks)],
+        reviews: [String: PRReviews],
+        reviewSelection: Set<String>?
+    ) {
         let candidates = open.sorted(by: readyFirst) + synced.sorted(by: readyFirst)
         var seen: Set<String> = []
         let forCoAuthors = Array(candidates
@@ -172,15 +182,18 @@ extension PollEngine {
                 return wantsChecks(pr, mark: request.known[pr.dedupKey], at: request.at)
             }
             .prefix(checkLimit))
-        guard !forCoAuthors.isEmpty || !forChecks.isEmpty else { return ([:], [:]) }
+        let forReviews = fetchReviews ? reviewCandidates(open: open, settings: settings, userId: userId) : []
+        let selection = Set(forReviews.map(\.dedupKey))
+        guard !forCoAuthors.isEmpty || !forChecks.isEmpty || !forReviews.isEmpty else { return ([:], [:], [:], selection) }
         var wanted: [PullRequest] = []
         var keys: Set<String> = []
-        for pr in forCoAuthors + forChecks where keys.insert(pr.dedupKey).inserted { wanted.append(pr) }
+        for pr in forCoAuthors + forChecks + forReviews where keys.insert(pr.dedupKey).inserted { wanted.append(pr) }
         do {
             let found = try await provider.details(
                 of: wanted,
                 coAuthorsOf: Set(forCoAuthors.map(\.dedupKey)),
-                checksOf: Set(forChecks.map(\.dedupKey))
+                checksOf: Set(forChecks.map(\.dedupKey)),
+                reviewsOf: Set(forReviews.map(\.dedupKey))
             )
             var coAuthors: [String: (revision: String?, people: [Person])] = [:]
             for pr in forCoAuthors {
@@ -190,10 +203,12 @@ extension PollEngine {
             for pr in forChecks {
                 if let value = found.checks[pr.dedupKey] { checks[pr.dedupKey] = (pr.revision, value) }
             }
-            return (coAuthors, checks)
+            let reviews = found.reviews.filter { key, _ in forReviews.contains { $0.dedupKey == key } }
+            return (coAuthors, checks, reviews, selection)
         } catch {
-            logger.notice("co-auteurs en checks ophalen mislukt: \(error.localizedDescription)")
-            return ([:], [:])
+            logger.notice("co-auteurs, checks en reviews ophalen mislukt: \(error.localizedDescription)")
+            // Mislukt: de reviewmarks blijven (nil), ook als de selectie leeg was omdat de schakelaar uit staat.
+            return ([:], [:], [:], fetchReviews ? nil : [])
         }
     }
 

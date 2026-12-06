@@ -18,6 +18,9 @@ public actor AzureDevOpsProvider: PRProvider {
     /// Het id van het project per PR (dedupKey), uit de laatste lijst: de policy-evaluaties van
     /// een PR vragen het (`checks(of:)`).
     var projectIds: [String: String] = [:]
+    /// De reviewers en de `mergeStatus` per PR (dedupKey), uit de laatste lijst, voor `reviews(of:)`.
+    var reviewers: [String: [PullRequestDTO.Reviewer]] = [:]
+    var mergeStatuses: [String: String] = [:]
     /// Hooguit zoveel commits per PR waarvan het bericht afgekapt is en apart opgehaald wordt.
     let fullMessageLimit = 10
 
@@ -228,6 +231,8 @@ public actor AzureDevOpsProvider: PRProvider {
         )
         if let email = dto.createdBy.uniqueName { authorEmails[pullRequest.dedupKey] = email }
         if let id = dto.repository.project.id { projectIds[pullRequest.dedupKey] = id }
+        reviewers[pullRequest.dedupKey] = dto.reviewers ?? []
+        mergeStatuses[pullRequest.dedupKey] = dto.mergeStatus
         return pullRequest
     }
 

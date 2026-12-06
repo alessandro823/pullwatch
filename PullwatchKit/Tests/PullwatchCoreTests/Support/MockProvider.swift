@@ -48,6 +48,11 @@ actor MockProvider: PRProvider {
     /// Per aanroep van `checks(of:)` de dedupKeys die gevraagd werden.
     private(set) var checkRequests: [[String]] = []
 
+    private var reviewList: [String: PRReviews] = [:]
+    /// Per aanroep van `reviews(of:)` de dedupKeys die gevraagd werden.
+    private(set) var reviewRequests: [[String]] = []
+    private var reviewError: ProviderError?
+
     private var unreadQueues: Set<String> = []
     private var exits = MergeQueueExits()
     /// Per aanroep van `mergeQueueExits(of:)` de dedupKeys die gevraagd werden.
@@ -78,6 +83,10 @@ actor MockProvider: PRProvider {
     func set(coAuthorError: ProviderError?) { self.coAuthorError = coAuthorError }
     /// Wat `checks(of:)` geeft, per dedupKey.
     func set(checks: [String: PRChecks]) { checkList = checks }
+    /// Wat `reviews(of:)` geeft, per dedupKey.
+    func set(reviews: [String: PRReviews]) { reviewList = reviews }
+    /// Fout die `reviews(of:)` gooit.
+    func set(reviewError: ProviderError?) { self.reviewError = reviewError }
     func set(userId: String) { self.userId = userId }
     /// Wat `branches(in:unchanged:)` geeft.
     func set(branchFetch: BranchFetch) { self.branchFetch = branchFetch }
@@ -189,6 +198,12 @@ actor MockProvider: PRProvider {
     func checks(of pullRequests: [PullRequest]) async throws -> [String: PRChecks] {
         checkRequests.append(pullRequests.map(\.dedupKey))
         return checkList.filter { key, _ in pullRequests.contains { $0.dedupKey == key } }
+    }
+
+    func reviews(of pullRequests: [PullRequest]) async throws -> [String: PRReviews] {
+        reviewRequests.append(pullRequests.map(\.dedupKey))
+        if let reviewError { throw reviewError }
+        return reviewList.filter { key, _ in pullRequests.contains { $0.dedupKey == key } }
     }
 
     func filePaths(in repo: String, ref: String?) async throws -> [String] { [] }
