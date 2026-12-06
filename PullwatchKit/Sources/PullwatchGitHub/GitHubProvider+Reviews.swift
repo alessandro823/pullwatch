@@ -18,12 +18,24 @@ enum ReviewFields {
             "latestOpinionatedReviews(first: 20) { nodes { \(author) state } }",
             "reviews(last: 20) { nodes { databaseId \(author) body createdAt } }",
             "comments(last: 50) { nodes { databaseId \(author) createdAt } }",
-            "reviewThreads(last: 50) { nodes { comments(last: 20) { nodes { databaseId \(author) createdAt } } } }",
+            // Twintig draden: elke draad is een eigen verbinding en telt mee in de GraphQL-limiet.
+            "reviewThreads(last: 20) { nodes { comments(last: 20) { nodes { databaseId \(author) createdAt publishedAt } } } }",
         ].joined(separator: "\n      ")
     }
 
-    /// De velden waarvan een weigering (`FORBIDDEN`) de reviews van die PR raakt.
-    static let paths: Set<String> = ["mergeStateStatus", "latestOpinionatedReviews", "reviews", "comments", "reviewThreads"]
+    /// De velden waarvan een weigering (`FORBIDDEN`) de reviews van die PR raakt. Niet
+    /// `mergeStateStatus`: zonder dat veld komen de reviews nog, alleen niet of hij klaar is.
+    static let paths: Set<String> = ["latestOpinionatedReviews", "reviews", "comments", "reviewThreads"]
+
+    /// Velden die alleen de reviews vragen: kent de server er een niet, dan gaan de reviews uit
+    /// en blijven de checks.
+    static let ownFields = ["latestOpinionatedReviews", "reviewThreads", "reviews", "publishedAt"]
+
+    /// Een fout van een server die een van `ownFields` niet kent.
+    static func isUnknown(_ errors: [GraphQLError]?) -> Bool {
+        GraphQLSchemaMismatch.matches(errors)
+            && (errors ?? []).contains { error in ownFields.contains { error.message?.contains("'\($0)'") == true } }
+    }
 
     /// `Actor`: een gebruiker (`User`), een app (`Bot`) of iets anders; nil bij een verwijderd account.
     struct Author: Decodable {
@@ -54,6 +66,9 @@ enum ReviewFields {
         let databaseId: Int?
         let author: Author?
         let createdAt: String?
+        /// Bij een comment in de code: wanneer de review verstuurd werd. `createdAt` is dan het
+        /// moment van het concept, soms dagen eerder.
+        let publishedAt: String?
     }
 
     struct Threads: Decodable { let nodes: [Thread?]? }
@@ -90,7 +105,7 @@ extension PRDetailQuery.Response.PullRequestNode {
         }
         for comment in (self.comments?.nodes ?? []).compactMap({ $0 }) {
             guard let id = comment.databaseId else { continue }
-            add("\(id)", comment.author, comment.createdAt)
+            add("issue-\(id)", comment.author, comment.createdAt)
         }
         // Een review-samenvatting met tekst is een reactie; zonder tekst alleen een mening.
         for review in (reviews?.nodes ?? []).compactMap({ $0 }) {
@@ -100,7 +115,7 @@ extension PRDetailQuery.Response.PullRequestNode {
         for thread in (reviewThreads?.nodes ?? []).compactMap({ $0 }) {
             for comment in (thread.comments?.nodes ?? []).compactMap({ $0 }) {
                 guard let id = comment.databaseId else { continue }
-                add("\(id)", comment.author, comment.createdAt)
+                add("thread-\(id)", comment.author, comment.publishedAt ?? comment.createdAt)
             }
         }
         state.comments = Array(comments.sorted { $0.createdAt < $1.createdAt }.suffix(ReviewFields.commentLimit))
@@ -109,6 +124,12 @@ extension PRDetailQuery.Response.PullRequestNode {
 }
 
 extension PRDetailQuery.Response {
+    /// GitHub weigerde `mergeStateStatus` (`FORBIDDEN`); het veld is verplicht, dus de hele PR
+    /// kwam dan leeg terug.
+    var refusesMergeState: Bool {
+        (errors ?? []).contains { error in error.isForbidden && error.path?.contains(.key("mergeStateStatus")) == true }
+    }
+
     /// De aliassen (`pr0`, …) waarvan GitHub een veld van de reviews weigerde.
     var forbiddenReviewAliases: Set<String> {
         var result: Set<String> = []

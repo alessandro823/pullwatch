@@ -26,6 +26,7 @@ extension GitHubProvider {
     public func details(of pullRequests: [PullRequest], coAuthorsOf: Set<String>, checksOf: Set<String>, reviewsOf: Set<String>) async throws -> PRDetails {
         var details = PRDetails()
         var checksOf = checksOf
+        let reviewsOf = reviewsUnsupported ? [] : reviewsOf
         if checksUnsupported {
             // Deze server kent de telling niet: geen checks, en ook geen verzoek ervoor.
             for pr in pullRequests where checksOf.contains(pr.dedupKey) { details.checks[pr.dedupKey] = .counts(CheckCounts()) }
@@ -64,12 +65,19 @@ extension GitHubProvider {
             for item in wanted where item.checks { details.checks[item.pr.dedupKey] = .needsPermission }
             return try await fetchDetails(wanted.map(\.withoutChecks), into: &details)
         }
-        // `mergeStateStatus` is op een oudere GitHub Enterprise Server een preview: zonder dat
-        // veld opnieuw, en de PR's zeggen dan niet of ze klaar zijn.
-        if response.data == nil, wanted.contains(where: { $0.reviews && $0.mergeState }),
-            response.errors?.contains(where: { $0.message?.contains("mergeStateStatus") == true }) == true {
+        // `mergeStateStatus` is op een oudere GitHub Enterprise Server een preview, en een token
+        // mag het soms niet lezen: zonder dat veld opnieuw, en de PR's zeggen dan niet of ze klaar
+        // zijn.
+        if wanted.contains(where: { $0.reviews && $0.mergeState }),
+            (response.data == nil && response.errors?.contains(where: { $0.message?.contains("mergeStateStatus") == true }) == true)
+                || response.refusesMergeState {
             mergeStateUnsupported = true
             return try await fetchDetails(wanted.map(\.withoutMergeState), into: &details)
+        }
+        // Kent de server een veld van de reviews niet, dan gaan alleen de reviews uit.
+        if response.data == nil, wanted.contains(where: \.reviews), ReviewFields.isUnknown(response.errors) {
+            reviewsUnsupported = true
+            return try await fetchDetails(wanted.map(\.withoutReviews), into: &details)
         }
         // Een server zonder deze velden (een oudere GitHub Enterprise Server): eerst zonder de
         // checks, en kent hij de co-auteurs ook niet, dan geen co-auteurs, in plaats van elke poll
@@ -144,6 +152,12 @@ struct PRDetailQuery: Encodable {
         var withoutChecks: Wanted {
             var copy = self
             copy.checks = false
+            return copy
+        }
+
+        var withoutReviews: Wanted {
+            var copy = self
+            copy.reviews = false
             return copy
         }
 
