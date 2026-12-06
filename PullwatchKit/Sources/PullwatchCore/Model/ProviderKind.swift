@@ -42,7 +42,7 @@ public enum ProviderKind: String, Codable, Hashable, Sendable, CaseIterable {
     /// Leest de provider reviews (reacties, goedkeuringen, klaar om te mergen) van je eigen PR's
     /// (`PRProvider.reviews(of:)`)? Alleen dan tonen de lijsten en de repo-pagina het vinkje Reviews.
     /// Een provider die het gaat ondersteunen, komt hier bij.
-    public var supportsReviews: Bool { self == .azureDevOps }
+    public var supportsReviews: Bool { self == .azureDevOps || self == .gitHub }
 
     /// Het adres van de dienst zonder eigen server; Azure DevOps heeft er een per organisatie, en
     /// bij Gitea hangt het af van de smaak (`Account.defaultInstanceURL`).

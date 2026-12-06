@@ -1,12 +1,12 @@
 import Foundation
 public import PullwatchCore
 
-/// Co-auteurs en checks van PR's via GraphQL, twintig PR's per verzoek (aliassen `pr0`, `pr1`,
-/// …). Per PR alleen wat nodig is: de auteurs van de laatste vijftig commits (GitHub zet de
-/// `Co-authored-by:`-trailers daar zelf bij) en van de laatste commit alleen de telling van de
+/// Co-auteurs, checks en reviews van PR's via GraphQL, twintig PR's per verzoek (aliassen `pr0`,
+/// `pr1`, …). Per PR alleen wat nodig is: de auteurs van de laatste vijftig commits (GitHub zet de
+/// `Co-authored-by:`-trailers daar zelf bij), van de laatste commit alleen de telling van de
 /// checks per stand (`statusCheckRollup`, `checkRunCountsByState` en
-/// `statusContextCountsByState`), zonder namen of links. Zo kosten co-auteurs en checks samen één
-/// verzoek per twintig PR's.
+/// `statusContextCountsByState`), zonder namen of links, en bij je eigen PR's de reviews
+/// (`GitHubProvider+Reviews`). Zo kost het samen één verzoek per twintig PR's.
 extension GitHubProvider {
     /// PR's per GraphQL-verzoek bij `coAuthors(of:)`, `checks(of:)` en `details`.
     static let coAuthorBatch = 20
@@ -33,14 +33,16 @@ extension GitHubProvider {
         }
         let known = pullRequests.filter {
             $0.repo.split(separator: "/").count == 2 && !readsWithoutToken($0.repo)
-                && (coAuthorsOf.contains($0.dedupKey) || checksOf.contains($0.dedupKey))
+                && (coAuthorsOf.contains($0.dedupKey) || checksOf.contains($0.dedupKey) || reviewsOf.contains($0.dedupKey))
         }
         for batch in known.chunked(Self.coAuthorBatch) {
             let wanted = batch.map { pr in
                 PRDetailQuery.Wanted(
                     pr: pr,
                     coAuthors: coAuthorsOf.contains(pr.dedupKey),
-                    checks: checksOf.contains(pr.dedupKey)
+                    checks: checksOf.contains(pr.dedupKey),
+                    reviews: reviewsOf.contains(pr.dedupKey),
+                    mergeState: !mergeStateUnsupported
                 )
             }
             try await fetchDetails(wanted, into: &details)
@@ -62,6 +64,13 @@ extension GitHubProvider {
             for item in wanted where item.checks { details.checks[item.pr.dedupKey] = .needsPermission }
             return try await fetchDetails(wanted.map(\.withoutChecks), into: &details)
         }
+        // `mergeStateStatus` is op een oudere GitHub Enterprise Server een preview: zonder dat
+        // veld opnieuw, en de PR's zeggen dan niet of ze klaar zijn.
+        if response.data == nil, wanted.contains(where: { $0.reviews && $0.mergeState }),
+            response.errors?.contains(where: { $0.message?.contains("mergeStateStatus") == true }) == true {
+            mergeStateUnsupported = true
+            return try await fetchDetails(wanted.map(\.withoutMergeState), into: &details)
+        }
         // Een server zonder deze velden (een oudere GitHub Enterprise Server): eerst zonder de
         // checks, en kent hij de co-auteurs ook niet, dan geen co-auteurs, in plaats van elke poll
         // dezelfde fout.
@@ -77,6 +86,7 @@ extension GitHubProvider {
         // Zonder `data` mislukte het hele verzoek (bv. de GraphQL-limiet): later opnieuw.
         guard let found = response.data else { throw ProviderError.decoding(String(localized: "GraphQL-antwoord zonder co-auteurs en checks", bundle: .localizedGitHub)) }
         let forbidden = response.forbiddenAliases
+        let forbiddenReviews = response.forbiddenReviewAliases
         for (index, item) in wanted.enumerated() {
             let alias = "pr\(index)"
             let node = found[alias] ?? nil
@@ -101,6 +111,13 @@ extension GitHubProvider {
                     details.checks[item.pr.dedupKey] = .counts(pullRequest.checkCounts)
                 }
             }
+            if item.reviews {
+                if forbiddenReviews.contains(alias) {
+                    details.reviews[item.pr.dedupKey] = .needsPermission
+                } else if let pullRequest = node?.pullRequest {
+                    details.reviews[item.pr.dedupKey] = .state(pullRequest.reviewState)
+                }
+            }
         }
     }
 }
@@ -114,13 +131,27 @@ struct PRDetailQuery: Encodable {
     struct Wanted {
         let pr: PullRequest
         let coAuthors: Bool
-        let checks: Bool
+        var checks: Bool
+        /// De reviews van een eigen PR (`GitHubProvider+Reviews`).
+        var reviews = false
+        /// Met `mergeStateStatus` bij de reviews; uit op een server die het veld niet kent.
+        var mergeState = true
         /// Of de PR in de merge queue staat en op welke plek (`GitHubProvider+MergeQueue`).
         var mergeQueue = false
         /// Waarom de PR net uit deze rij ging, met zijn stand nu (`GitHubProvider.mergeQueueExits`).
         var queueExit: MergeQueueEntry.Kind?
 
-        var withoutChecks: Wanted { Wanted(pr: pr, coAuthors: coAuthors, checks: false, mergeQueue: mergeQueue, queueExit: queueExit) }
+        var withoutChecks: Wanted {
+            var copy = self
+            copy.checks = false
+            return copy
+        }
+
+        var withoutMergeState: Wanted {
+            var copy = self
+            copy.mergeState = false
+            return copy
+        }
     }
 
     enum Variable: Encodable {
@@ -152,6 +183,9 @@ struct PRDetailQuery: Encodable {
                     headCommit: commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 1) { \
                     checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } }
                     """)
+            }
+            if item.reviews {
+                selections.append(ReviewFields.selection(mergeState: item.mergeState))
             }
             if item.mergeQueue {
                 // `state` en `isDraft` zijn verser dan de zoek-API: een PR die net gemerged is staat
@@ -196,6 +230,11 @@ struct PRDetailQuery: Encodable {
             let autoMergeRequest: AutoMergeRequestNode?
             /// De laatste `RemovedFromMergeQueueEvent` of `AutoMergeDisabledEvent`.
             let queueExit: QueueExitEvents?
+            let mergeStateStatus: String?
+            let latestOpinionatedReviews: ReviewFields.Opinions?
+            let reviews: ReviewFields.Reviews?
+            let comments: ReviewFields.Comments?
+            let reviewThreads: ReviewFields.Threads?
 
             /// De telling over alle check-runs en commit-statussen van de laatste commit; zonder
             /// checks (`statusCheckRollup` is dan `null`) een lege telling.
