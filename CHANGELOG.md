@@ -9,6 +9,25 @@ release wait as fragments in `changelog.d/` until the cut writes them here.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-06
+
+### Added
+
+- Reviews on your own pull requests (Azure DevOps): notifications for new
+  comments from others, approvals, requested changes, and when a pull
+  request is ready to merge (every blocking policy approved, no merge
+  conflict). Turn it on per repository with the checkbox Reviews in
+  Settings, Accounts, and choose the four kinds under Settings,
+  Notifications. GitHub follows later (#24).
+
+### Changed
+
+- Pullwatch responds faster: it starts in about a second instead of
+  twelve with a large history, clicks and switching sections no longer
+  wait for a save, searching pull requests and tags runs in the
+  background, and the work after a version check no longer holds up the
+  window. The data files are written compact, so they take less space (#25).
+
 ## [0.11.1] - 2026-11-20
 
 ### Fixed
@@ -509,7 +528,8 @@ before this changelog existed. The fork starts from this version.
 - The repository overview is calculated once instead of on every screen
   update.
 
-[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/alessandro823/pullwatch/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/alessandro823/pullwatch/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/alessandro823/pullwatch/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/alessandro823/pullwatch/compare/v0.10.0...v0.10.1
