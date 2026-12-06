@@ -9,6 +9,15 @@ release wait as fragments in `changelog.d/` until the cut writes them here.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-06
+
+### Added
+
+- Reviews on your own pull requests now also work on GitHub: notifications
+  for new comments from others, approvals, requested changes, and when
+  GitHub says a pull request can be merged. Tick Reviews for a GitHub
+  repository in Settings, Accounts (#27).
+
 ## [0.12.0] - 2026-12-06
 
 ### Added
@@ -528,7 +537,8 @@ before this changelog existed. The fork starts from this version.
 - The repository overview is calculated once instead of on every screen
   update.
 
-[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.12.1...HEAD
+[0.12.1]: https://github.com/alessandro823/pullwatch/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/alessandro823/pullwatch/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/alessandro823/pullwatch/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/alessandro823/pullwatch/compare/v0.10.1...v0.11.0
