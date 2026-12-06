@@ -34,6 +34,12 @@ public actor GitHubProvider: PRProvider {
     /// De server kent de velden voor de telling van de checks niet (een oudere GitHub Enterprise
     /// Server): dan vraagt Pullwatch ze niet meer en heeft een PR geen checks.
     var checksUnsupported = false
+    /// De server kent `mergeStateStatus` niet (een oudere GitHub Enterprise Server, waar het een
+    /// preview is): dan vraagt Pullwatch het niet meer en zegt een PR niet of hij klaar is.
+    var mergeStateUnsupported = false
+    /// De server kent een veld van de reviews niet: dan vraagt Pullwatch ze niet meer en melden
+    /// PR's daar geen reviews.
+    var reviewsUnsupported = false
     /// De server kent de merge queue niet (een oudere GitHub Enterprise Server): dan vraagt
     /// Pullwatch er niet meer naar en staat geen PR in de rij.
     var mergeQueueUnsupported = false

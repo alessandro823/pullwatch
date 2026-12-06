@@ -68,7 +68,7 @@ Jedes Konto listet seine Repositories. Hake pro Repository an, was du möchtest:
 - **Tags**: neue Tags und bei GitHub, GitLab, Codeberg, Forgejo und Gitea die Releases dazu. Tags sind standardmäßig aus.
 - **Branches**: Pushes auf die Branches des Repositorys, im Bereich Branches. Sie folgen den **PRs**: Den Haken bei **PRs** setzen oder entfernen macht dasselbe mit **Branches**, und **Branches** kannst du danach allein ausschalten.
 - **Gemergt**: Pull Requests, die gemergt werden.
-- **Reviews**: Kommentare, Genehmigungen, angeforderte Änderungen und Bereitschaft zum Mergen bei deinen eigenen Pull Requests (vorerst nur Azure DevOps). Standardmäßig aus; den Haken zu setzen setzt auch den bei **PRs**.
+- **Reviews**: Kommentare, Genehmigungen, angeforderte Änderungen und Bereitschaft zum Mergen bei deinen eigenen Pull Requests (Azure DevOps und GitHub). Standardmäßig aus; den Haken zu setzen setzt auch den bei **PRs**.
 
 Neben jedem Haken außer **Branches** und **Reviews** ist eine Glocke; Pushes auf Branches lösen nie eine Mitteilung aus, und die vier Arten von Review-Mitteilungen schaltest du in Einstellungen, Mitteilungen. Schalte eine Glocke aus, um ein Repository ohne Mitteilungen im Menü und im Verlauf zu behalten. Die Glocke in der Kopfzeile schaltet alle sichtbaren Repositories auf einmal. Entwurfs-Pull-Requests stehen mit dem Entwurfssymbol im Menü und im Verlauf, wie auf GitHub. Pro Konto schaltest du das mit **Entwurfs-PRs anzeigen** aus: Entwürfe erscheinen dann nirgends, und ein Pull Request kommt an, sobald er bereit zum Review ist. Mit **Bei Entwurfs-PRs mitteilen** gibt ein neuer Entwurf auch eine Mitteilung. Du kannst außerdem deine eigenen Pull Requests ausblenden und das ganze Konto eine Weile ausschalten.
 
