@@ -1,4 +1,5 @@
 import Foundation
+import PullwatchCore
 import Synchronization
 
 /// Een waarde die een lijst van rijen in één tabel is (de geschiedenis, de branch-log, de
@@ -26,9 +27,12 @@ final class ListTable<Value: Sendable, Row: Equatable & Sendable>: Sendable {
         let name = name
         return try mirror.withLock { mirror in
             let current = mirror
-            let result = try database.read { connection -> (rows: [Row], mirror: TableMirror<Row>)? in
-                guard try connection.savedAt(name) != nil else { return nil }
-                return try current.loaded(connection, decoder: .store())
+            // Eén tabel per lading: gelijke URL's en namen delen hun opslag (`InternTable`).
+            let result = try InternTable.$current.withValue(InternTable()) {
+                try database.read { connection -> (rows: [Row], mirror: TableMirror<Row>)? in
+                    guard try connection.savedAt(name) != nil else { return nil }
+                    return try current.loaded(connection, decoder: .store())
+                }
             }
             guard let result else { return nil }
             mirror = result.mirror

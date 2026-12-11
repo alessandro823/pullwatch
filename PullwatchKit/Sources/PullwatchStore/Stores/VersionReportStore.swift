@@ -16,7 +16,8 @@ public final class VersionReportStore: PersistentStore {
     public func load() throws -> VersionReport? {
         try mirrors.withLock { mirrors in
             let current = mirrors
-            let result = try database.read { connection -> (report: VersionReport, mirrors: Mirrors)? in
+            let result = try InternTable.$current.withValue(InternTable()) {
+                try database.read { connection -> (report: VersionReport, mirrors: Mirrors)? in
                 guard try connection.savedAt(.versions) != nil else { return nil }
                 let decoder = JSONDecoder.store()
                 let meta = try current.meta.loaded(connection, decoder: decoder)
@@ -29,6 +30,7 @@ public final class VersionReportStore: PersistentStore {
                     publishedPackages: first.publishedPackages
                 )
                 return (report, Mirrors(repos: repos.mirror, meta: meta.mirror))
+                }
             }
             guard let result else { return nil }
             mirrors = result.mirrors

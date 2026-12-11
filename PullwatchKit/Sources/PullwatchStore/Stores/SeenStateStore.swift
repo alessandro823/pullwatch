@@ -16,7 +16,8 @@ public final class SeenStateStore: PersistentStore {
     public func load() throws -> SeenState? {
         try mirrors.withLock { mirrors in
             let current = mirrors
-            let result = try database.read { connection -> (state: SeenState, mirrors: Mirrors)? in
+            let result = try InternTable.$current.withValue(InternTable()) {
+                try database.read { connection -> (state: SeenState, mirrors: Mirrors)? in
                 guard try connection.savedAt(.seen) != nil else { return nil }
                 let decoder = JSONDecoder.store()
                 var next = current
@@ -33,6 +34,7 @@ public final class SeenStateStore: PersistentStore {
                 state.branchHeads = try next.branchHeads.loadDictionary(connection, decoder)
                 state.repoBranches = try next.repoBranches.loadDictionary(connection, decoder)
                 return (state, next)
+                }
             }
             guard let result else { return nil }
             mirrors = result.mirrors
