@@ -11,6 +11,9 @@ struct MainView: View {
     /// Laatst gekozen onderdeel van dit venster; een project kan bij de volgende start weg zijn.
     @SceneStorage("mainSection") private var storedSection: MainSection = .pullRequests
 
+    static let minWidth: CGFloat = 900
+    static let minHeight: CGFloat = 520
+
     var body: some View {
         NavigationSplitView {
             SidebarView(selection: Bindable(router).sidebarSelection, content: overview.sidebar)
@@ -31,7 +34,7 @@ struct MainView: View {
             // Lang werk (eerste sync, opnieuw ophalen, versiecheck) op één vaste plek, in elk onderdeel.
             .activityBar(app.syncStatus, cancel: app.cancelSync)
         }
-        .frame(minWidth: 900, minHeight: 520)
+        .frame(minWidth: Self.minWidth, minHeight: Self.minHeight)
         .onAppear {
             if router.sidebarSelection == nil { router.sidebarSelection = .section(storedSection) }
         }
