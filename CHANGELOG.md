@@ -9,6 +9,19 @@ release wait as fragments in `changelog.d/` until the cut writes them here.
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-11
+
+### Changed
+
+- Pullwatch uses less memory: names, links and profile pictures that recur
+  across pull requests, pushes and dependency checks are kept once instead
+  of once per item (#33).
+
+### Fixed
+
+- Drafts that are listed without a notification no longer stay out of the
+  lists when you turn Show draft PRs off and on again before the next check (#29).
+
 ## [0.12.1] - 2026-12-06
 
 ### Added
@@ -537,7 +550,8 @@ before this changelog existed. The fork starts from this version.
 - The repository overview is calculated once instead of on every screen
   update.
 
-[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.12.2...HEAD
+[0.12.2]: https://github.com/alessandro823/pullwatch/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/alessandro823/pullwatch/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/alessandro823/pullwatch/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/alessandro823/pullwatch/compare/v0.11.0...v0.11.1
