@@ -81,17 +81,48 @@ import Testing
         #expect(try HistoryStore(database: database).load() == history)
     }
 
-    @Test func `A row that cannot be read is skipped and removed on the next save`() throws {
+    /// Een nieuwere Pullwatch kan rijen schrijven die deze niet leest (na een downgrade): die
+    /// worden overgeslagen, maar niet weggegooid.
+    @Test func `A row that cannot be read is skipped and kept`() throws {
         let history = History.fixture(count: 3)
         try store.save(history)
         try database.write { try $0.run("UPDATE history_item SET item = '{\"kapot\":1}' WHERE id = ?1", [.text(history.items[0].id)]) }
 
         let fresh = HistoryStore(database: database)
-        let loaded = try #require(try fresh.load())
+        var loaded = try #require(try fresh.load())
+        loaded.add(pullRequests: [.fixture(number: 99)], tags: [], at: .testStart + 100)
+        try fresh.save(loaded)
         try fresh.save(loaded)
 
-        #expect(loaded.items.map(\.id) == Array(history.items.dropFirst()).map(\.id))
-        #expect(try database.count("history_item") == 2)
+        #expect(loaded.items.map(\.id).contains(history.items[1].id))
+        #expect(!loaded.items.map(\.id).contains(history.items[0].id))
+        #expect(try database.count("history_item") == 4)
+    }
+
+    @Test func `Pruning old items from the end writes only the deletes`() throws {
+        var history = History.fixture(count: 200)
+        try store.save(history)
+        let before = try database.totalChanges
+
+        // Pull requests 1 tot en met 50 zijn ouder dan twee maanden.
+        _ = history.prune(now: .testStart + 50.5 + 61 * 86_400, retention: .twoMonths)
+        try store.save(history)
+
+        // 50 rijen weg, en de datum in `saved_value`; geen enkele positie verschuift.
+        #expect(history.items.count == 150)
+        #expect(try database.totalChanges - before == 51)
+        #expect(try HistoryStore(database: database).load() == history)
+    }
+
+    @Test func `An item that moves keeps the order right`() throws {
+        var history = History.fixture(count: 20)
+        try store.save(history)
+
+        // Een sync met een oudere PR: de geschiedenis sorteert hem tussen de andere in.
+        history.merge(synced: [.fixture(number: 500, createdAt: .testStart + 10.5)])
+        try store.save(history)
+
+        #expect(try HistoryStore(database: database).load()?.items.map(\.id) == history.items.map(\.id))
     }
 
     @Test func `Columns hold what SQL needs without reading the JSON`() throws {

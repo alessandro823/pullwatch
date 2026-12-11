@@ -281,9 +281,13 @@ of each part is in `docs/superpowers/specs/` and its plan in
   `Stores/` (`HistoryStore`, `BranchLogStore`, `SeenStateStore`,
   `VersionReportStore`, `VersionHistoryStore`, each a `PersistentStore`),
   `Import/LegacyImporter` (takes the JSON files of before the database over
-  once and removes them; an unreadable one goes aside as `.corrupt-<time>`)
-  and `DataStores.open(directory:)` (a corrupt database goes aside and a new
-  one starts). Every table has real columns for what is searched, sorted or
+  once and removes them, only when the database is on disk; one that does not
+  decode goes aside as `.corrupt-<time>-<id>`, a read error leaves it for the
+  next launch, a re-import over newer rows keeps `.bak`) and
+  `DataStores.open(directory:)` (a corrupt database goes aside and a new one
+  starts; if that fails too, it runs in memory). A row that does not decode
+  is skipped and kept, never deleted, and positions do not depend on the row
+  count, so pruning writes only deletes. Every table has real columns for what is searched, sorted or
   pruned, and the row's whole value as JSON from its `Codable` type, so a new
   field needs no schema step. `config.json` stays a `JSONFileStore` (small,
   read by `pullwatch-mcp`). `PersistentStore` (in `PullwatchCore/Support/`)

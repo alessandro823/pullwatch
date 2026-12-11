@@ -47,11 +47,19 @@ groter.
 
 ## Overname en terugweg
 
-- Bij de start neemt `LegacyImporter` elk JSON-bestand één keer over en verwijdert het. Is
-  een bestand nieuwer dan de laatste schrijfbeurt in de database (een oudere Pullwatch
-  draaide even), dan wordt het opnieuw overgenomen.
-- Een onleesbaar JSON-bestand gaat opzij als `<naam>.corrupt-<tijd>`, zoals voorheen. Een
-  beschadigde database ook; de app begint dan leeg en seedt stil, zoals bij een eerste start.
+- Bij de start neemt `LegacyImporter` elk JSON-bestand één keer over en verwijdert het,
+  alleen als de database op schijf staat. Draait de app in het geheugen (schijf vol, geen
+  rechten), dan leest hij de bestanden wel maar laat ze staan.
+- Is een bestand nieuwer dan de laatste schrijfbeurt in de database (een oudere Pullwatch
+  draaide even), dan wordt het opnieuw overgenomen en blijft het als `.bak` staan, voor
+  het geval de datum loog (een teruggezette back-up).
+- Alleen een bestand dat niet te decoderen is gaat opzij als `<naam>.corrupt-<tijd>-<id>`;
+  een leesfout laat het staan voor de volgende start. Een beschadigde database gaat ook
+  opzij; de app begint dan leeg en seedt stil, zoals bij een eerste start.
+- Een rij die niet te decoderen is (een nieuwere versie schreef hem) wordt overgeslagen en
+  blijft staan; alleen een rij met dezelfde sleutel vervangt hem.
+- Een mislukte schrijfbeurt (database bezet, schijf vol) houdt de waarde vast en probeert
+  het na vijf seconden opnieuw, tenzij er intussen iets nieuwers kwam.
 - Een oudere versie na deze ziet de database niet: hij begint met een lege geschiedenis en
   seedt stil. Geen dubbele meldingen, wel een lege lijst tot de sync hem weer vult.
 

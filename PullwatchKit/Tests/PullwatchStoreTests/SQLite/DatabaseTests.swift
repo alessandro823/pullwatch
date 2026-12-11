@@ -46,6 +46,25 @@ import Testing
         #expect(try database.read { try $0.savedAt(.history) } == nil)
     }
 
+    @Test func `A query inside its own rows does not reset the outer one`() throws {
+        let database = try Database.inMemory()
+        try database.write { connection in
+            for name in [StoreName.history, .seen, .branches] { try connection.markSaved(name) }
+        }
+
+        let pairs = try database.read { connection in
+            var pairs: [String] = []
+            let sql = "SELECT name FROM saved_value ORDER BY name"
+            try connection.query(sql) { outer in
+                let name = outer.string(0)
+                try connection.query(sql) { inner in pairs.append(name + inner.string(0)) }
+            }
+            return pairs
+        }
+
+        #expect(pairs.count == 9)
+    }
+
     @Test func `A file that is no database counts as corruption`() throws {
         let directory = DataDirectory()
         let url = directory.file("pullwatch.sqlite")

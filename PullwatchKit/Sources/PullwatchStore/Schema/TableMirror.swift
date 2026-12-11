@@ -162,20 +162,20 @@ struct TableMirror<Row: Equatable & Sendable>: Sendable {
     // MARK: - Schrijven
 
     /// Maakt de tabel gelijk aan `rows` met zo weinig mogelijk schrijfwerk en geeft de spiegel
-    /// van de nieuwe stand. Een dubbele sleutel telt één keer, de eerste. Hoort binnen een
-    /// transactie (`Database.write`); gaat die mis, dan blijft de vorige spiegel gelden.
+    /// van de nieuwe stand. Een dubbele sleutel telt één keer, de eerste. Een rij die bij het
+    /// lezen onleesbaar was (een nieuwere app schreef hem) blijft staan: alleen een rij met
+    /// dezelfde sleutel vervangt hem. Hoort binnen een transactie (`Database.write`); gaat die
+    /// mis, dan blijft de vorige spiegel gelden.
     func synced(_ rows: some Collection<(key: String, row: Row)>, _ connection: Connection, encoder: JSONEncoder) throws -> TableMirror {
         let layout = layout
         let upsert = upsertSQL
+        var seen = Set<String>()
+        seen.reserveCapacity(rows.count)
+        let unique = rows.filter { seen.insert($0.key).inserted }
+        let positions = positions(for: unique.map(\.key))
         var next: [String: Stored] = [:]
-        next.reserveCapacity(rows.count)
-        for (index, element) in rows.enumerated() {
-            guard next[element.key] == nil else { continue }
-            let position = switch layout.order {
-            case .none: 0
-            case .newestFirst: rows.count - 1 - index
-            case .oldestFirst: index
-            }
+        next.reserveCapacity(unique.count + stored.count)
+        for (element, position) in zip(unique, positions) {
             next[element.key] = Stored(position: position, row: element.row)
             let old = stored[element.key]
             if let old, old.row == element.row {
@@ -192,12 +192,35 @@ struct TableMirror<Row: Equatable & Sendable>: Sendable {
             values += try layout.values(element.row, encoder)
             try connection.run(upsert, values)
         }
-        for key in stored.keys where next[key] == nil {
+        for (key, old) in stored where next[key] == nil {
+            guard old.row != nil else {
+                next[key] = old
+                continue
+            }
             try connection.run("DELETE FROM \(layout.table) WHERE \(layout.key) = ?1", [.text(key)])
         }
         var mirror = self
         mirror.stored = next
         return mirror
+    }
+
+    /// De `position` van elke sleutel, in de volgorde van de lijst. Een rij houdt zijn oude
+    /// positie zolang die nog in de volgorde past; alleen wat nieuw is of verschoof krijgt een
+    /// nieuwe, één hoger dan de rij eronder. Zo schrijft een nieuw item bovenaan één rij en
+    /// oude items die onderaan wegvallen alleen hun `DELETE`, ook bij tienduizenden rijen.
+    private func positions(for keys: [String]) -> [Int] {
+        guard layout.order != .none else { return Array(repeating: 0, count: keys.count) }
+        // Van laag naar hoog: nieuwste eerst loopt van achteren naar voren, oudste eerst van voren.
+        let ascending = layout.order == .newestFirst ? Array(keys.indices.reversed()) : Array(keys.indices)
+        var positions = Array(repeating: 0, count: keys.count)
+        var previous = Int.min
+        for index in ascending {
+            let kept = stored[keys[index]]?.position
+            let position = if let kept, kept > previous { kept } else { previous == Int.min ? 0 : previous + 1 }
+            positions[index] = position
+            previous = position
+        }
+        return positions
     }
 
     /// Een upsert die de rij op zijn plek laat (zelfde rowid), in plaats van hem te verwijderen

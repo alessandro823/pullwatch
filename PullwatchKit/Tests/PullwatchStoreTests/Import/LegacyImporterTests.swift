@@ -58,6 +58,42 @@ import Testing
 
         #expect(try reopened.history.load()?.items.count == 4)
         #expect(!directory.exists("history.json"))
+        // Het verving rijen van de database: als de datum loog, is het terug te halen.
+        #expect(directory.exists("history.json.bak"))
+    }
+
+    /// De schijf vol of geen rechten: de app draait met een database in het geheugen, leest de
+    /// bestanden wel, en laat ze staan, anders zijn ze bij afsluiten weg.
+    @Test func `Without a database on disk the JSON files stay`() throws {
+        let history = History.fixture(count: 3)
+        try write(history, "history.json")
+        try write(SeenStateStoreTests.fullState(), "seen.json")
+        // Op de plek van het bestand staat een map: SQLite kan het niet openen.
+        try FileManager.default.createDirectory(at: directory.file(DataStores.fileName), withIntermediateDirectories: true)
+
+        let stores = DataStores.open(directory: directory.url)
+
+        #expect(stores.database.url == nil)
+        #expect(try stores.history.load() == history)
+        #expect(directory.exists("history.json"))
+        #expect(directory.exists("seen.json"))
+    }
+
+    @Test func `A JSON file that cannot be read now stays for the next launch`() throws {
+        try write(History.fixture(count: 2), "history.json")
+        let path = directory.file("history.json").path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path) }
+
+        let stores = DataStores.open(directory: directory.url)
+
+        #expect(try stores.history.load() == nil)
+        #expect(directory.exists("history.json"))
+        #expect(!directory.contents().contains { $0.contains(".corrupt-") })
+    }
+
+    @Test func `Two files moved aside in the same second do not collide`() {
+        #expect(LegacyImporter.corruptSuffix() != LegacyImporter.corruptSuffix())
     }
 
     @Test func `An unreadable JSON file is moved aside and the store stays empty`() throws {

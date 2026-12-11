@@ -27,7 +27,8 @@ public struct DataStores: Sendable {
 
     /// Opent de database in `directory` en neemt de JSON-bestanden van vóór de database over.
     /// Een beschadigd bestand gaat opzij en de app begint met een lege database; lukt ook dat
-    /// niet (schijf vol, geen rechten), dan draait hij deze keer in het geheugen.
+    /// niet (schijf vol, geen rechten), dan draait hij deze keer in het geheugen. De
+    /// JSON-bestanden worden dan wel gelezen, maar blijven staan (`LegacyImporter`).
     public static func open(directory: URL) -> DataStores {
         let url = directory.appending(path: fileName)
         let stores = DataStores(database: openDatabase(at: url))
@@ -46,7 +47,11 @@ public struct DataStores: Sendable {
         } catch let error as SQLiteError where error.isCorruption {
             logger.error("database beschadigd, opnieuw begonnen: \(error.description)")
             moveAside(url)
-            if let database = try? Database(url: url) { return database }
+            do {
+                return try Database(url: url)
+            } catch {
+                logger.error("nieuwe database maken mislukt: \(error.localizedDescription)")
+            }
         } catch {
             logger.error("database openen mislukt: \(error.localizedDescription)")
         }
@@ -55,14 +60,19 @@ public struct DataStores: Sendable {
         return try! Database.inMemory()
     }
 
-    /// Zet het bestand en zijn WAL-bestanden opzij als `<naam>.corrupt-<tijd>`.
+    /// Zet het bestand en zijn WAL-bestanden opzij als `<naam>.corrupt-<tijd>-<id>`.
     private static func moveAside(_ url: URL) {
-        let timestamp = Int(Date().timeIntervalSince1970)
-        for suffix in ["", "-wal", "-shm"] {
-            let file = URL(filePath: url.path(percentEncoded: false) + suffix)
+        let suffix = LegacyImporter.corruptSuffix()
+        for extra in ["", "-wal", "-shm"] {
+            let file = URL(filePath: url.path(percentEncoded: false) + extra)
             guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { continue }
-            let target = URL(filePath: url.path(percentEncoded: false) + ".corrupt-\(timestamp)" + suffix)
-            try? FileManager.default.moveItem(at: file, to: target)
+            let target = URL(filePath: url.path(percentEncoded: false) + suffix + extra)
+            do {
+                try FileManager.default.moveItem(at: file, to: target)
+                logger.notice("beschadigde database bewaard als \(target.lastPathComponent)")
+            } catch {
+                logger.error("opzij zetten van \(file.lastPathComponent) mislukt: \(error.localizedDescription)")
+            }
         }
     }
 }

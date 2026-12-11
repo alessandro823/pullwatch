@@ -1,5 +1,8 @@
 import Foundation
+import PullwatchCore
 import SQLite3
+
+nonisolated private let logger = Log(category: "store")
 
 /// Eén verbinding met een SQLite-database, rechtstreeks op de C-API van het systeem
 /// (`libsqlite3`). Niet `Sendable`: alleen `Database` raakt hem aan, achter zijn slot.
@@ -61,7 +64,7 @@ final class Connection {
     /// Voert één opdracht uit met `values` als parameters (`?1`, `?2`, …).
     func run(_ sql: String, _ values: [SQLiteValue] = []) throws {
         let statement = try prepared(sql, values)
-        defer { sqlite3_reset(statement) }
+        defer { release(statement, sql) }
         var result = sqlite3_step(statement)
         while result == SQLITE_ROW {
             result = sqlite3_step(statement)
@@ -72,7 +75,7 @@ final class Connection {
     /// Loopt de rijen van een query langs.
     func query(_ sql: String, _ values: [SQLiteValue] = [], _ body: (SQLiteRow) throws -> Void) throws {
         let statement = try prepared(sql, values)
-        defer { sqlite3_reset(statement) }
+        defer { release(statement, sql) }
         while true {
             let result = sqlite3_step(statement)
             if result == SQLITE_DONE { return }
@@ -116,24 +119,51 @@ final class Connection {
             try execute("COMMIT")
             return value
         } catch {
-            try? execute("ROLLBACK")
+            do {
+                try execute("ROLLBACK")
+            } catch let rollback {
+                // SQLite rolt zelf terug als de verbinding sluit; dit hoort in het log, niet te verdwijnen.
+                logger.error("ROLLBACK mislukt na \(error.localizedDescription): \(rollback.localizedDescription)")
+            }
             throw error
         }
     }
 
     // MARK: - Voorbereiden en binden
 
+    /// De bewaarde opdracht voor `sql`, of een eigen als die nog loopt (dezelfde query binnen
+    /// zijn eigen rijen): de bewaarde opnieuw beginnen zou de buitenste halverwege resetten.
     private func prepared(_ sql: String, _ values: [SQLiteValue]) throws -> OpaquePointer {
         let statement: OpaquePointer
-        if let cached = statements[sql] {
+        if let cached = statements[sql], sqlite3_stmt_busy(cached) == 0 {
             statement = cached
         } else {
             var made: OpaquePointer?
-            let result = sqlite3_prepare_v3(handle, sql, -1, UInt32(SQLITE_PREPARE_PERSISTENT), &made, nil)
+            let flags = statements[sql] == nil ? UInt32(SQLITE_PREPARE_PERSISTENT) : 0
+            let result = sqlite3_prepare_v3(handle, sql, -1, flags, &made, nil)
             guard result == SQLITE_OK, let made else { throw SQLiteError(code: result, connection: handle, sql: sql) }
-            statements[sql] = made
+            if statements[sql] == nil { statements[sql] = made }
             statement = made
         }
+        do {
+            try bind(values, to: statement, sql: sql)
+        } catch {
+            release(statement, sql)
+            throw error
+        }
+        return statement
+    }
+
+    /// Reset een bewaarde opdracht voor de volgende keer; een eigen opdracht verdwijnt.
+    private func release(_ statement: OpaquePointer, _ sql: String) {
+        if statements[sql] == statement {
+            sqlite3_reset(statement)
+        } else {
+            sqlite3_finalize(statement)
+        }
+    }
+
+    private func bind(_ values: [SQLiteValue], to statement: OpaquePointer, sql: String) throws {
         sqlite3_clear_bindings(statement)
         for (offset, value) in values.enumerated() {
             let index = Int32(offset + 1)
@@ -153,7 +183,6 @@ final class Connection {
             }
             guard result == SQLITE_OK else { throw SQLiteError(code: result, connection: handle, sql: sql) }
         }
-        return statement
     }
 
     /// SQLite maakt een eigen kopie van de waarde (`SQLITE_TRANSIENT`); de Swift-buffer

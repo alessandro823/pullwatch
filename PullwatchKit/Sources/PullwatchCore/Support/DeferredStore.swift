@@ -21,9 +21,14 @@ public final class DeferredStore<Value: Sendable>: Sendable {
         var timer: Task<Void, Never>?
     }
 
-    public init(store: any PersistentStore<Value>, delay: Duration = .seconds(1)) {
+    /// Na een mislukte schrijfbeurt (database bezet, schijf vol) wacht de volgende poging
+    /// zo lang, zodat een blijvende fout het log niet elke seconde vult.
+    private let retryDelay: Duration
+
+    public init(store: any PersistentStore<Value>, delay: Duration = .seconds(1), retryDelay: Duration = .seconds(5)) {
         self.store = store
         self.delay = delay
+        self.retryDelay = retryDelay
     }
 
     /// Leest zoals `PersistentStore.load()`.
@@ -35,12 +40,16 @@ public final class DeferredStore<Value: Sendable>: Sendable {
     public func schedule(_ value: Value) {
         state.withLock { pending in
             pending.value = value
-            guard pending.timer == nil else { return }
-            let delay = delay
-            pending.timer = Task.detached(priority: .utility) { [self] in
-                try? await Task.sleep(for: delay)
-                writePending()
-            }
+            arm(&pending, after: delay)
+        }
+    }
+
+    /// Start de wachttaak als er nog geen loopt.
+    private func arm(_ pending: inout Pending, after delay: Duration) {
+        guard pending.timer == nil else { return }
+        pending.timer = Task.detached(priority: .utility) { [self] in
+            try? await Task.sleep(for: delay)
+            writePending()
         }
     }
 
@@ -75,7 +84,12 @@ public final class DeferredStore<Value: Sendable>: Sendable {
                 try store.save(value)
                 count += 1
             } catch {
-                logger.error("\(Value.self) opslaan mislukt: \(error.localizedDescription)")
+                logger.error("\(Value.self) opslaan mislukt, later opnieuw: \(error.localizedDescription)")
+                // Terugzetten, tenzij er intussen iets nieuwers kwam: dat gaat dan in zijn plaats.
+                state.withLock { pending in
+                    if pending.value == nil { pending.value = value }
+                    arm(&pending, after: retryDelay)
+                }
             }
         }
     }

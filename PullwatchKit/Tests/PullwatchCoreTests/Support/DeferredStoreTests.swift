@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import PullwatchCore
 
@@ -57,5 +58,53 @@ import Testing
         let text = try String(contentsOf: url, encoding: .utf8)
         #expect(!text.contains("\n"))
         #expect(try JSONFileStore<[String: Int]>(url: url).load() == ["a": 1, "b": 2])
+    }
+
+    @Test func `A failed save keeps the value and tries again`() async throws {
+        let failing = FailingStore(failures: 1)
+        let store = DeferredStore(store: failing, delay: .milliseconds(10), retryDelay: .milliseconds(10))
+
+        store.schedule(["a"])
+        await store.waitUntilWritten()
+        #expect(failing.saved == nil)
+        await store.waitUntilWritten()
+
+        #expect(failing.saved == ["a"])
+        #expect(store.writeCount == 1)
+    }
+
+    @Test func `A newer value wins over the one that failed`() throws {
+        let failing = FailingStore(failures: 1)
+        let store = DeferredStore(store: failing, delay: .seconds(60), retryDelay: .seconds(60))
+
+        store.schedule(["a"])
+        store.flush()
+        store.schedule(["b"])
+        store.flush()
+
+        #expect(failing.saved == ["b"])
+    }
+}
+
+/// Een opslag die de eerste `failures` keer faalt, zoals een bezette database.
+private final class FailingStore: PersistentStore {
+    private let state: Mutex<(failures: Int, saved: [String]?)>
+
+    init(failures: Int) {
+        state = Mutex((failures, nil))
+    }
+
+    var saved: [String]? { state.withLock { $0.saved } }
+
+    func load() throws -> [String]? { saved }
+
+    func save(_ value: [String]) throws {
+        try state.withLock { state in
+            if state.failures > 0 {
+                state.failures -= 1
+                throw CocoaError(.fileWriteUnknown)
+            }
+            state.saved = value
+        }
     }
 }
