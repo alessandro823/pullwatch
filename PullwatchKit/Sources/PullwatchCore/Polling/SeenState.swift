@@ -40,26 +40,26 @@ public struct SeenState: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        seen = try container.decode([String: Date].self, forKey: .seen)
+        seen = try container.decode([String: Date].self, forKey: .seen).internedKeys
         lastSettings = try container.decode([String: FilterSettings].self, forKey: .lastSettings)
         // Ontbreekt in seen.json van vóór tags.
-        tagSeeded = try container.decodeIfPresent([String: Date].self, forKey: .tagSeeded) ?? [:]
+        tagSeeded = (try container.decodeIfPresent([String: Date].self, forKey: .tagSeeded) ?? [:]).internedKeys
         // Ontbreekt in seen.json van vóór de geschiedenis-sync.
         syncMarks = try container.decodeIfPresent([String: SyncMark].self, forKey: .syncMarks) ?? [:]
         // Ontbreekt in seen.json van vóór de co-auteurs.
-        coAuthors = try container.decodeIfPresent([String: CoAuthorMark].self, forKey: .coAuthors) ?? [:]
+        coAuthors = (try container.decodeIfPresent([String: CoAuthorMark].self, forKey: .coAuthors) ?? [:]).internedKeys
         // Ontbreekt in seen.json van vóór de releases.
         tagFingerprints = try container.decodeIfPresent([String: String].self, forKey: .tagFingerprints) ?? [:]
         // Ontbreekt in seen.json van vóór de checks.
-        checks = try container.decodeIfPresent([String: CheckMark].self, forKey: .checks) ?? [:]
+        checks = (try container.decodeIfPresent([String: CheckMark].self, forKey: .checks) ?? [:]).internedKeys
         // Ontbreekt in seen.json van vóór de reviewmeldingen: de eerste poll seedt dan stil.
-        reviews = try container.decodeIfPresent([String: ReviewMark].self, forKey: .reviews) ?? [:]
+        reviews = (try container.decodeIfPresent([String: ReviewMark].self, forKey: .reviews) ?? [:]).internedKeys
         // Ontbreekt in seen.json van vóór de melding "uit de rij": geen PR heeft dan een vorige stand.
-        queued = try container.decodeIfPresent([String: QueueMark].self, forKey: .queued) ?? [:]
+        queued = (try container.decodeIfPresent([String: QueueMark].self, forKey: .queued) ?? [:]).internedKeys
         // Ontbreekt in seen.json van vóór branches.
         branchHeads = try container.decodeIfPresent([String: BranchHeads].self, forKey: .branchHeads) ?? [:]
         // Ontbreekt in seen.json van vóór de boom in Branches.
-        repoBranches = try container.decodeIfPresent([String: RepoBranches].self, forKey: .repoBranches) ?? [:]
+        repoBranches = (try container.decodeIfPresent([String: RepoBranches].self, forKey: .repoBranches) ?? [:]).mapValues(\.interned)
     }
 
     public func contains(_ key: String) -> Bool {

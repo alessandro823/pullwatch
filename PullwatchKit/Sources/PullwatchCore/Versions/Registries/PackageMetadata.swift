@@ -21,10 +21,10 @@ public struct VersionMetadata: Codable, Hashable, Sendable {
         dependencies: [String: String]? = nil, peerDependencies: [String: String] = [:], optionalPeers: [String] = [],
         runtimes: [String: String] = [:], isWithdrawn: Bool = false
     ) {
-        self.dependencies = dependencies
-        self.peerDependencies = peerDependencies
-        self.optionalPeers = optionalPeers
-        self.runtimes = runtimes
+        self.dependencies = dependencies.interned
+        self.peerDependencies = peerDependencies.interned
+        self.optionalPeers = optionalPeers.interned
+        self.runtimes = runtimes.interned
         self.isWithdrawn = isWithdrawn
     }
 
@@ -34,10 +34,10 @@ public struct VersionMetadata: Codable, Hashable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        dependencies = try c.decodeIfPresent([String: String].self, forKey: .dependencies)
-        peerDependencies = try c.decodeIfPresent([String: String].self, forKey: .peerDependencies) ?? [:]
-        optionalPeers = try c.decodeIfPresent([String].self, forKey: .optionalPeers) ?? []
-        runtimes = try c.decodeIfPresent([String: String].self, forKey: .runtimes) ?? [:]
+        dependencies = try c.decodeIfPresent([String: String].self, forKey: .dependencies).interned
+        peerDependencies = (try c.decodeIfPresent([String: String].self, forKey: .peerDependencies) ?? [:]).interned
+        optionalPeers = (try c.decodeIfPresent([String].self, forKey: .optionalPeers) ?? []).interned
+        runtimes = (try c.decodeIfPresent([String: String].self, forKey: .runtimes) ?? [:]).interned
         isWithdrawn = try c.decodeIfPresent(Bool.self, forKey: .isWithdrawn) ?? false
     }
 

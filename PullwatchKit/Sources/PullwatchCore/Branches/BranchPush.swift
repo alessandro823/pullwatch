@@ -41,4 +41,25 @@ public struct BranchPush: Codable, Hashable, Identifiable, Sendable {
         self.pushedAt = pushedAt
         self.webURL = webURL
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case accountId, repo, branch, oldSha, newSha, commits, kind, authorName, authorAvatarURL, isOwn, pushedAt, webURL
+    }
+
+    /// Zoals de gegenereerde, met repo, auteur en foto gedeeld (`Interner`).
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        accountId = try c.decode(UUID.self, forKey: .accountId)
+        repo = try c.decode(String.self, forKey: .repo).interned
+        branch = try c.decode(String.self, forKey: .branch).interned
+        oldSha = try c.decodeIfPresent(String.self, forKey: .oldSha)
+        newSha = try c.decode(String.self, forKey: .newSha)
+        commits = try c.decodeIfPresent(Int.self, forKey: .commits)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        authorName = try c.decodeIfPresent(String.self, forKey: .authorName).interned
+        authorAvatarURL = try c.decodeIfPresent(URL.self, forKey: .authorAvatarURL).interned
+        isOwn = try c.decode(Bool.self, forKey: .isOwn)
+        pushedAt = try c.decode(Date.self, forKey: .pushedAt)
+        webURL = try c.decode(URL.self, forKey: .webURL)
+    }
 }
