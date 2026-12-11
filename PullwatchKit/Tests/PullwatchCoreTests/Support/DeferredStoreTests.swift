@@ -62,12 +62,29 @@ import Testing
 
     @Test func `A failed save keeps the value and tries again`() async throws {
         let failing = FailingStore(failures: 1)
-        let store = DeferredStore(store: failing, delay: .milliseconds(10), retryDelay: .milliseconds(10))
+        // Een lange wachttijd voor de tweede poging, zodat die niet al gebeurd is op een trage
+        // runner; `flush()` doet hem hier meteen.
+        let store = DeferredStore(store: failing, delay: .milliseconds(10), retryDelay: .seconds(60))
 
         store.schedule(["a"])
         await store.waitUntilWritten()
         #expect(failing.saved == nil)
-        await store.waitUntilWritten()
+        store.flush()
+
+        #expect(failing.saved == ["a"])
+        #expect(store.writeCount == 1)
+    }
+
+    @Test func `After a failed save the retry comes by itself`() async throws {
+        let failing = FailingStore(failures: 1)
+        let store = DeferredStore(store: failing, delay: .milliseconds(10), retryDelay: .milliseconds(10))
+
+        store.schedule(["a"])
+        // De eerste poging faalt; de tweede volgt na `retryDelay` zonder dat iemand iets doet.
+        for _ in 0..<200 where failing.saved == nil {
+            await store.waitUntilWritten()
+            try await Task.sleep(for: .milliseconds(10))
+        }
 
         #expect(failing.saved == ["a"])
         #expect(store.writeCount == 1)
