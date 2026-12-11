@@ -127,6 +127,25 @@ private struct Harness {
         #expect(next.drafts == [draft.dedupKey: true, other.dedupKey: true])
     }
 
+    /// "Draft-PR's tonen" uit en weer aan voor de volgende poll: de geschiedenis haalde de stille
+    /// drafts weg, dus na het bewaren van het account geeft de volgende poll ze opnieuw door.
+    @Test func `Quiet drafts come back after the account forgets them`() async {
+        let account = Account.fixture(includeDrafts: false)
+        let h = Harness(accounts: [account])
+        _ = await h.engine.poll(accounts: [account], interval: 120, retention: .oneYear)
+
+        let draft = PullRequest.fixture(accountId: account.id, number: 1, isDraft: true)
+        await h.provider(account).set(pullRequests: [draft])
+        h.clock.advance(120)
+        #expect(await h.engine.poll(accounts: [account], interval: 120, retention: .oneYear).quietPullRequests == [draft])
+
+        await h.engine.forgetQuietDrafts(of: account.id)
+        h.clock.advance(120)
+        let next = await h.engine.poll(accounts: [account], interval: 120, retention: .oneYear)
+        #expect(next.quietPullRequests == [draft])
+        #expect(next.newPullRequests.isEmpty)
+    }
+
     /// Een gemelde draft wordt als gezien gemarkeerd en komt dus niet opnieuw door; de draft-stand
     /// van elke open PR wel, ook als hij klaar is voor review of terug naar draft gaat.
     @Test func `Every open pull request reports whether it is a draft`() async {

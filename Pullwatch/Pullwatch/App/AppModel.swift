@@ -266,7 +266,7 @@ final class AppModel {
     func saveAccount(_ account: Account, pat: String?) -> Bool {
         guard accounts.saveAccount(account, pat: pat) else { return false }
         historyModel.removeHiddenDrafts()
-        polling.scheduleRefresh()
+        polling.scheduleRefresh(afterSaving: account.id)
         return true
     }
 
@@ -274,7 +274,7 @@ final class AppModel {
     func updateAccount(_ account: Account) {
         guard accounts.updateAccount(account) else { return }
         historyModel.removeHiddenDrafts()
-        polling.scheduleRefresh()
+        polling.scheduleRefresh(afterSaving: account.id)
     }
 
     /// Voegt een gecontroleerde losse repo toe aan een bewaard account en volgt er de PR's van.

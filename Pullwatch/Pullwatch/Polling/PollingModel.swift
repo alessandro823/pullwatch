@@ -139,6 +139,15 @@ final class PollingModel {
         }
     }
 
+    /// Na het bewaren van een account: de geschiedenis kan zijn stille drafts weggehaald hebben
+    /// ("Draft-PR's tonen" uit), dus de engine vergeet welke hij al doorgaf, zodat ze terugkomen
+    /// als drafts weer getoond worden. Daarna kort pollen.
+    func scheduleRefresh(afterSaving accountId: UUID) {
+        let engine = engine
+        Task { await engine.forgetQuietDrafts(of: accountId) }
+        scheduleRefresh()
+    }
+
     /// Haalt de geschiedenis van alle accounts opnieuw op (stil, gelezen-status blijft).
     func startRefetch() {
         let total = config.pollableAccounts.count

@@ -178,7 +178,7 @@ public actor PollEngine {
     private var inFlight: Set<UUID> = []
     /// Per account de stille drafts die de vorige poll doorgaf (`PollResult.quietPullRequests`):
     /// die staan al in de geschiedenis, dus alleen een nieuwe gaat door. Niet bewaard: na een
-    /// herstart gaan ze één keer opnieuw door, wat niets verandert.
+    /// herstart of `forgetQuietDrafts(of:)` gaan ze één keer opnieuw door, wat niets verandert.
     private var quietDrafts: [UUID: Set<String>] = [:]
     /// Account waarvan de eerste sync (volledige backfill) nu loopt; geldt over overlappende poll()-aanroepen heen.
     private var firstSyncAccount: UUID?
@@ -259,6 +259,13 @@ public actor PollEngine {
     public func pendingFirstSync(accounts: [Account], retention: HistoryRetention) -> Set<UUID> {
         let t = now()
         return Set(accounts.filter { syncRequest(for: $0, retention: retention, at: t).isFirst }.map(\.id))
+    }
+
+    /// Na het bewaren van een account: de app kan zijn stille drafts uit de geschiedenis hebben
+    /// gehaald ("Draft-PR's tonen" uit), dus de volgende poll geeft ze weer door. Staan ze er nog,
+    /// dan verandert dat niets.
+    public func forgetQuietDrafts(of accountId: UUID) {
+        quietDrafts[accountId] = nil
     }
 
     public func forceRefresh() {
