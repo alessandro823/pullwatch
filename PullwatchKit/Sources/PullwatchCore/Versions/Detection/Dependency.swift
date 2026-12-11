@@ -56,16 +56,16 @@ public struct Dependency: Hashable, Sendable {
         workspace: String?, scope: DependencyScope, kind: DependencyKind = .runtime, via: [String] = [],
         requested: String? = nil, registry: String? = nil
     ) {
-        self.ecosystem = ecosystem
-        self.name = name
-        self.version = version
-        self.source = source
-        self.workspace = workspace ?? DependencyDetector.folder(of: source)
+        self.ecosystem = ecosystem.interned
+        self.name = name.interned
+        self.version = version.interned
+        self.source = source.interned
+        self.workspace = (workspace ?? DependencyDetector.folder(of: source)).interned
         self.scope = scope
         self.kind = kind
-        self.via = via
-        self.requested = requested
-        self.registry = registry
+        self.via = via.interned
+        self.requested = requested.interned
+        self.registry = registry.interned
     }
 
     /// Oude vorm: `isDirect` true, false of nil (onbekend); workspace volgt uit `source`.
@@ -183,14 +183,14 @@ public struct PackageInstall: Codable, Hashable, Sendable {
         version: String, workspace: String, scope: DependencyScope, kind: DependencyKind = .runtime, via: [String] = [], source: String,
         requested: String? = nil, registry: String? = nil
     ) {
-        self.version = version
-        self.workspace = workspace
+        self.version = version.interned
+        self.workspace = workspace.interned
         self.scope = scope
         self.kind = kind
-        self.via = via
-        self.source = source
-        self.requested = requested
-        self.registry = registry
+        self.via = via.interned
+        self.source = source.interned
+        self.requested = requested.interned
+        self.registry = registry.interned
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -199,14 +199,14 @@ public struct PackageInstall: Codable, Hashable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        version = try c.decode(String.self, forKey: .version)
-        source = try c.decode(String.self, forKey: .source)
-        workspace = try c.decodeIfPresent(String.self, forKey: .workspace) ?? DependencyDetector.folder(of: source)
+        version = try c.decode(String.self, forKey: .version).interned
+        source = try c.decode(String.self, forKey: .source).interned
+        workspace = (try c.decodeIfPresent(String.self, forKey: .workspace) ?? DependencyDetector.folder(of: source)).interned
         scope = try c.decodeIfPresent(DependencyScope.self, forKey: .scope) ?? .unknown
         kind = try c.decodeIfPresent(DependencyKind.self, forKey: .kind) ?? .runtime
-        via = try c.decodeIfPresent([String].self, forKey: .via) ?? []
-        requested = try c.decodeIfPresent(String.self, forKey: .requested)
-        registry = try? c.decodeIfPresent(String.self, forKey: .registry)
+        via = (try c.decodeIfPresent([String].self, forKey: .via) ?? []).interned
+        requested = try c.decodeIfPresent(String.self, forKey: .requested).interned
+        registry = (try? c.decodeIfPresent(String.self, forKey: .registry)).interned
     }
 }
 
@@ -220,8 +220,8 @@ public struct PackageUse: Codable, Hashable, Sendable {
     public let installs: [PackageInstall]
 
     public init(ecosystem: String, name: String, installs: [PackageInstall]) {
-        self.ecosystem = ecosystem
-        self.name = name
+        self.ecosystem = ecosystem.interned
+        self.name = name.interned
         self.installs = installs
     }
 

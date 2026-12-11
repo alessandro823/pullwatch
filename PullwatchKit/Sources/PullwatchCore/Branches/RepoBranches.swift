@@ -25,6 +25,19 @@ public struct RepoBranches: Codable, Equatable, Sendable, Identifiable {
         self.checkedAt = checkedAt
     }
 
+    /// Met de auteurs, foto's en ouders van de branches gedeeld (`Interner`), na het laden.
+    var interned: RepoBranches {
+        guard Interner.current != nil else { return self }
+        var copy = self
+        copy.repo = repo.interned
+        for name in branches.keys {
+            copy.branches[name]?.authorName = branches[name]?.authorName.interned
+            copy.branches[name]?.authorAvatarURL = branches[name]?.authorAvatarURL.interned
+            copy.branches[name]?.parent = branches[name]?.parent.interned
+        }
+        return copy
+    }
+
     /// De branches die er nu zijn.
     public var live: [BranchInfo] { branches.values.filter { $0.removedAt == nil } }
 
