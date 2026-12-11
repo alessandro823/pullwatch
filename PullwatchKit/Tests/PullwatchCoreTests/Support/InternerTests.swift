@@ -76,4 +76,65 @@ import Testing
         try store.save(value)
         return try store.load()
     }
+
+    /// 200 PR's van dezelfde auteur in dezelfde repo, elk met een eigen link.
+    let pullRequests = (1...200).map { number in
+        PullRequest.fixture(
+            repo: "acme-corporation/payments-service", number: number, authorName: "Someone With A Long Name"
+        )
+    }
+
+    @Test func `Repeated URLs and names are decoded once`() throws {
+        let data = try JSONEncoder().encode(pullRequests)
+        let table = Interner()
+
+        let decoded = try Interner.$current.withValue(table) {
+            try JSONDecoder().decode([PullRequest].self, from: data)
+        }
+
+        #expect(decoded == pullRequests)
+        // Eén link per PR; de repo en de auteursnaam maar één keer.
+        #expect(table.counts.urls == 200)
+        #expect(table.counts.strings < 210)
+    }
+
+    /// `BranchPush` heeft de gegenereerde decoder: ook die gaat langs de overloads.
+    @Test func `A synthesized decoder shares its strings and URLs too`() throws {
+        let avatar = URL(string: "https://avatars.example.com/u/12345678?v=4")!
+        let pushes = (1...50).map { number in
+            BranchPush.fixture(
+                repo: "acme-corporation/payments-service", branch: "feature/long-branch-name", newSha: "sha\(number)",
+                authorName: "Someone With A Long Name", authorAvatarURL: avatar
+            )
+        }
+        let data = try JSONEncoder().encode(pushes)
+        let table = Interner()
+
+        let decoded = try Interner.$current.withValue(table) {
+            try JSONDecoder().decode([BranchPush].self, from: data)
+        }
+
+        #expect(decoded == pushes)
+        // De repo, de branch, de auteur, en per push de link; de foto één keer.
+        #expect(table.counts.strings == 3)
+        #expect(table.counts.urls == 2)
+    }
+
+    @Test func `Without a table nothing is collected`() throws {
+        let data = try JSONEncoder().encode(pullRequests)
+
+        let decoded = try JSONDecoder().decode([PullRequest].self, from: data)
+
+        #expect(decoded == pullRequests)
+        #expect(Interner.current == nil)
+    }
+
+    @Test func `Short strings are not collected`() {
+        let table = Interner()
+
+        _ = table.string("main")
+        _ = table.string("a-much-longer-branch-name")
+
+        #expect(table.counts.strings == 1)
+    }
 }

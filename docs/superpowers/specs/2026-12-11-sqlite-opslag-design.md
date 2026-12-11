@@ -75,7 +75,7 @@ van PR's 27 kopieën van de hele lijst vast (82 MB), via de rijen van SwiftUI.
 | piek bij het laden | 142 MB | 108 MB |
 | met de lijst van PR's open | 194 MB | 190 MB |
 
-- Gelijke waarden delen (`InternTable`): duizenden PR's en pushes hebben dezelfde avatar,
+- Gelijke waarden delen (`Interner`, uit #33 samengevoegd met de tabel van deze PR): duizenden PR's en pushes hebben dezelfde avatar,
   repo en auteur. Een overload van `KeyedDecodingContainer.decode` voor `URL` en `String`
   in PullwatchCore deelt ze zolang er een tabel is (een `@TaskLocal`); het aantal `URL`'s
   ging van 58.567 naar 32.271, de strings van 23 naar 15 MB.

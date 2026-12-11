@@ -38,23 +38,6 @@ public struct Tag: Codable, Hashable, Sendable {
         self.release = release
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case accountId, repo, name, authorName, authorAvatarURL, webURL, createdAt, release
-    }
-
-    /// Zoals de gegenereerde, met repo, auteur en foto gedeeld (`Interner`).
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        accountId = try c.decode(UUID.self, forKey: .accountId)
-        repo = try c.decode(String.self, forKey: .repo).interned
-        name = try c.decode(String.self, forKey: .name)
-        authorName = try c.decodeIfPresent(String.self, forKey: .authorName).interned
-        authorAvatarURL = try c.decodeIfPresent(URL.self, forKey: .authorAvatarURL).interned
-        webURL = try c.decode(URL.self, forKey: .webURL)
-        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
-        release = try c.decodeIfPresent(ReleaseInfo.self, forKey: .release)
-    }
-
     public var dedupKey: String { "\(accountId.uuidString):\(repo.lowercased()):tag:\(name)" }
 
     /// De titel van de release als die iets anders zegt dan de tagnaam, anders `nil`.

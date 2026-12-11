@@ -5,9 +5,11 @@ import Synchronization
 /// loopt. De bewaarde stand herhaalt veel: dezelfde repo, auteur en profielfoto bij duizenden PR's
 /// en pushes, hetzelfde register, bereik en "via" bij tienduizenden installs. Elke kopie is
 /// anders een eigen stuk geheugen. De tabel leeft alleen in `shared(_:)`; daarna delen de waarden
-/// hun opslag nog, maar groeit er niets meer bij.
+/// hun opslag nog, maar groeit er niets meer bij. Elke `String` en `URL` die een type van deze
+/// module decodeert, gaat er vanzelf langs (de overloads onderaan); `.interned` doet het voor
+/// wat de versiecheck zelf maakt en voor lijsten en sleutels.
 package final class Interner: Sendable {
-    @TaskLocal static var current: Interner?
+    @TaskLocal package static var current: Interner?
 
     private let strings = Mutex<Set<String>>([])
     private let urls = Mutex<Set<URL>>([])
@@ -33,6 +35,41 @@ package final class Interner: Sendable {
 
     func url(_ value: URL) -> URL {
         urls.withLock { $0.insert(value).memberAfterInsert }
+    }
+
+    /// Het aantal verschillende waarden (tests).
+    package var counts: (strings: Int, urls: Int) {
+        (strings.withLock(\.count), urls.withLock(\.count))
+    }
+}
+
+// Concrete overloads gaan voor de generieke `decode(_:forKey:)`: de gesynthetiseerde en de
+// handgeschreven `init(from:)` van elk type in PullwatchCore komen hier langs, zonder dat die
+// typen iets hoeven te weten. Bewust `internal`: alleen de typen van deze module.
+extension KeyedDecodingContainer {
+    func decode(_ type: URL.Type, forKey key: Key) throws -> URL {
+        try decodeGeneric(type, forKey: key).interned
+    }
+
+    func decodeIfPresent(_ type: URL.Type, forKey key: Key) throws -> URL? {
+        try decodeGenericIfPresent(type, forKey: key).interned
+    }
+
+    func decode(_ type: String.Type, forKey key: Key) throws -> String {
+        try decodeGeneric(type, forKey: key).interned
+    }
+
+    func decodeIfPresent(_ type: String.Type, forKey key: Key) throws -> String? {
+        try decodeGenericIfPresent(type, forKey: key).interned
+    }
+
+    /// In een generieke context kiest Swift de eis van het protocol, niet de overloads hierboven.
+    private func decodeGeneric<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T {
+        try decode(type, forKey: key)
+    }
+
+    private func decodeGenericIfPresent<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T? {
+        try decodeIfPresent(type, forKey: key)
     }
 }
 

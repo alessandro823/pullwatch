@@ -199,14 +199,14 @@ public struct PackageInstall: Codable, Hashable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        version = try c.decode(String.self, forKey: .version).interned
-        source = try c.decode(String.self, forKey: .source).interned
-        workspace = (try c.decodeIfPresent(String.self, forKey: .workspace) ?? DependencyDetector.folder(of: source)).interned
+        version = try c.decode(String.self, forKey: .version)
+        source = try c.decode(String.self, forKey: .source)
+        workspace = try c.decodeIfPresent(String.self, forKey: .workspace) ?? DependencyDetector.folder(of: source)
         scope = try c.decodeIfPresent(DependencyScope.self, forKey: .scope) ?? .unknown
         kind = try c.decodeIfPresent(DependencyKind.self, forKey: .kind) ?? .runtime
         via = (try c.decodeIfPresent([String].self, forKey: .via) ?? []).interned
-        requested = try c.decodeIfPresent(String.self, forKey: .requested).interned
-        registry = (try? c.decodeIfPresent(String.self, forKey: .registry)).interned
+        requested = try c.decodeIfPresent(String.self, forKey: .requested)
+        registry = try? c.decodeIfPresent(String.self, forKey: .registry)
     }
 }
 

@@ -16,7 +16,7 @@ public final class SeenStateStore: PersistentStore {
     public func load() throws -> SeenState? {
         try mirrors.withLock { mirrors in
             let current = mirrors
-            let result = try InternTable.$current.withValue(InternTable()) {
+            let result = try Interner.shared {
                 try database.read { connection -> (state: SeenState, mirrors: Mirrors)? in
                 guard try connection.savedAt(.seen) != nil else { return nil }
                 let decoder = JSONDecoder.store()

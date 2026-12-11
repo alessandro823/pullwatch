@@ -27,8 +27,8 @@ final class ListTable<Value: Sendable, Row: Equatable & Sendable>: Sendable {
         let name = name
         return try mirror.withLock { mirror in
             let current = mirror
-            // Eén tabel per lading: gelijke URL's en namen delen hun opslag (`InternTable`).
-            let result = try InternTable.$current.withValue(InternTable()) {
+            // Eén tabel per lading: gelijke URL's en namen delen hun opslag (`Interner`).
+            let result = try Interner.shared {
                 try database.read { connection -> (rows: [Row], mirror: TableMirror<Row>)? in
                     guard try connection.savedAt(name) != nil else { return nil }
                     return try current.loaded(connection, decoder: .store())
