@@ -9,6 +9,24 @@ release wait as fragments in `changelog.d/` until the cut writes them here.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
+### Changed
+
+- Pullwatch keeps its history, branch pushes, poll state and version
+  checks in one SQLite database instead of large JSON files, and saves
+  only what changed. Saving after a poll or a click is many times faster.
+  On first launch the JSON files are moved into the database once and then
+  removed; `config.json` stays (#32).
+- The list of pull requests and tags loads more rows as you scroll instead
+  of all at once, and the stored state loads in smaller steps, so
+  Pullwatch keeps less memory in use (#32).
+
+### Fixed
+
+- Closing the main window now frees the memory its lists used; Pullwatch
+  builds them again when you open it (#35).
+
 ## [0.12.2] - 2026-12-11
 
 ### Changed
@@ -550,7 +568,8 @@ before this changelog existed. The fork starts from this version.
 - The repository overview is calculated once instead of on every screen
   update.
 
-[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.12.2...HEAD
+[Unreleased]: https://github.com/alessandro823/pullwatch/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/alessandro823/pullwatch/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/alessandro823/pullwatch/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/alessandro823/pullwatch/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/alessandro823/pullwatch/compare/v0.11.1...v0.12.0
