@@ -20,8 +20,11 @@ struct HistoryView: View {
     @State private var tokens: [HistoryToken]
     @State private var selection = Set<HistoryItem.ID>()
     @State private var sortOrder = [KeyPathComparator(\HistoryItem.detectedAt, order: .reverse)]
-    /// Gefilterd en gesorteerd; opnieuw berekend als zoektekst, tokens, volgorde of geschiedenis verandert.
-    @State private var rows: [HistoryItem] = []
+    /// Gefilterd en gesorteerd; opnieuw berekend als zoektekst, tokens, volgorde of geschiedenis
+    /// verandert. De tabel krijgt er een pagina van (`TablePage`).
+    @State private var page = TablePage<HistoryItem>()
+    /// De zoekopdracht achter `page`: een andere begint de tabel weer bij de eerste pagina.
+    @State private var shownQuery: Query?
     /// Auteurs die bij de zoektekst passen, als voorstel voor een token.
     @State private var suggestedAuthors: [String] = []
     /// Alleen bij tags: alles, alleen releases of alleen tags zonder release.
@@ -80,8 +83,12 @@ struct HistoryView: View {
         show(result)
     }
 
+    /// Alle rijen die bij de zoekopdracht passen; de tabel toont er `page.shown` van.
+    private var rows: [HistoryItem] { page.all }
+
     private func show(_ result: HistorySearch.Result) {
-        rows = result.rows
+        page.show(result.rows, fromTop: shownQuery != query)
+        shownQuery = query
         suggestedAuthors = result.suggestedAuthors
     }
 
@@ -109,7 +116,7 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        Table(rows, selection: $selection, sortOrder: $sortOrder) {
+        Table(page.shown, selection: $selection, sortOrder: $sortOrder) {
             // Zoals de PR-lijst van GitHub: alleen een icoon, zonder tekst. De vorm verschilt per
             // soort en status, dus de betekenis hangt niet aan de kleur; tooltip en VoiceOver
             // zeggen het in woorden.
@@ -157,6 +164,9 @@ struct HistoryView: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityValue(item.isRead ? Text(verbatim: "") : Text("Ongelezen"))
+                // Na de opmaak van de tabel, niet erin: anders is het een reentrante wijziging
+                // van de NSTableView-delegate.
+                .onAppear { Task { page.rowAppeared(item.id) } }
             }
             .width(min: 180, ideal: 300)
             // Bij een PR de naam met het nummer (`FerroHEALTH/FerroFED #1570`), zoals GitHub; sorteren
