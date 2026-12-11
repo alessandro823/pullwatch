@@ -32,6 +32,11 @@ public struct History: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// De items zoals de database ze bewaarde, nieuwste eerst.
+    package init(items: [HistoryItem]) {
+        self.items = items
+    }
+
     /// Neemt een oude `RecentList` over, met behoud van `detectedAt` en `isRead`.
     public init(migrating list: RecentList) {
         items = list.items.map {

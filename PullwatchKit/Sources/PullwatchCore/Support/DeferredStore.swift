@@ -1,14 +1,14 @@
-public import Foundation
+import Foundation
 import Synchronization
 
 nonisolated private let logger = Log(category: "store")
 
 /// Bewaart een waarde na een korte rust, buiten de main thread. Meerdere wijzigingen kort na
 /// elkaar worden één schrijfbeurt met de laatste waarde; `flush()` schrijft meteen (bij
-/// afsluiten). Coderen en schrijven van een bestand van 12 MB kost honderden milliseconden;
-/// op de main thread zou elke klik zo lang haperen.
-public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
-    public let store: JSONFileStore<Value>
+/// afsluiten). Ook met de database, die alleen veranderde rijen schrijft, blijft het vergelijken
+/// van duizenden items werk dat niet op de main thread hoort.
+public final class DeferredStore<Value: Sendable>: Sendable {
+    public let store: any PersistentStore<Value>
     private let delay: Duration
     /// De waarde die nog weg moet en de wachttaak die hem gaat schrijven.
     private let state = Mutex<Pending>(Pending())
@@ -21,14 +21,17 @@ public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
         var timer: Task<Void, Never>?
     }
 
-    public init(store: JSONFileStore<Value>, delay: Duration = .seconds(1)) {
+    /// Na een mislukte schrijfbeurt (database bezet, schijf vol) wacht de volgende poging
+    /// zo lang, zodat een blijvende fout het log niet elke seconde vult.
+    private let retryDelay: Duration
+
+    public init(store: any PersistentStore<Value>, delay: Duration = .seconds(1), retryDelay: Duration = .seconds(5)) {
         self.store = store
         self.delay = delay
+        self.retryDelay = retryDelay
     }
 
-    public var url: URL { store.url }
-
-    /// Leest het bestand zoals `JSONFileStore.load()`.
+    /// Leest zoals `PersistentStore.load()`.
     public func load() throws -> Value? {
         try store.load()
     }
@@ -37,12 +40,16 @@ public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
     public func schedule(_ value: Value) {
         state.withLock { pending in
             pending.value = value
-            guard pending.timer == nil else { return }
-            let delay = delay
-            pending.timer = Task.detached(priority: .utility) { [self] in
-                try? await Task.sleep(for: delay)
-                writePending()
-            }
+            arm(&pending, after: delay)
+        }
+    }
+
+    /// Start de wachttaak als er nog geen loopt.
+    private func arm(_ pending: inout Pending, after delay: Duration) {
+        guard pending.timer == nil else { return }
+        pending.timer = Task.detached(priority: .utility) { [self] in
+            try? await Task.sleep(for: delay)
+            writePending()
         }
     }
 
@@ -77,7 +84,12 @@ public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
                 try store.save(value)
                 count += 1
             } catch {
-                logger.error("\(store.url.lastPathComponent) opslaan mislukt: \(error.localizedDescription)")
+                logger.error("\(Value.self) opslaan mislukt, later opnieuw: \(error.localizedDescription)")
+                // Terugzetten, tenzij er intussen iets nieuwers kwam: dat gaat dan in zijn plaats.
+                state.withLock { pending in
+                    if pending.value == nil { pending.value = value }
+                    arm(&pending, after: retryDelay)
+                }
             }
         }
     }

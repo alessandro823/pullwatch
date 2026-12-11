@@ -4,12 +4,12 @@ import PullwatchCore
 
 nonisolated private let logger = Log(category: "app")
 
-/// De versie- en kwetsbaarheidscheck van de gevolgde repo's: het rapport (versions.json), de
+/// De versie- en kwetsbaarheidscheck van de gevolgde repo's: het rapport (in de database), de
 /// checks die het maken (alles, één repo, of alleen net gevolgde), de packages die je al gezien
 /// hebt en de meldingen na de dagelijkse check.
 @Observable
 final class VersionsModel {
-    /// Het bewaarde rapport (versions.json), zoals de checks het opleverden. Dit gaat als
+    /// Het bewaarde rapport, zoals de checks het opleverden. Dit gaat als
     /// `previous` en `metadataCache` naar de volgende check; de schermen lezen `versionReport`.
     @ObservationIgnored private var storedReport: VersionReport? {
         didSet { recomputeVisibleReport() }
@@ -42,7 +42,7 @@ final class VersionsModel {
     /// De check over alle (of alleen de net gevolgde) repo's die nu loopt: één tegelijk, en
     /// `cancelCheck()` stopt hem.
     @ObservationIgnored private var checkTask: Task<Void, Never>?
-    /// De opname in version-history.json die nu loopt (`appendSnapshot(_:)`).
+    /// De opname in de versiegeschiedenis die nu loopt (`appendSnapshot(_:)`).
     @ObservationIgnored private var snapshotTask: Task<Void, Never>?
     /// De melding van nieuwe package-versies die nu uitgerekend wordt (`notifyFindings`).
     @ObservationIgnored private var packageNoticeTask: Task<Void, Never>?
@@ -76,7 +76,7 @@ final class VersionsModel {
         do {
             storedReport = try services.versionStore.load()
         } catch {
-            logger.error("versions.json onleesbaar, start leeg: \(error.localizedDescription)")
+            logger.error("versierapport onleesbaar, start leeg: \(error.localizedDescription)")
         }
         // didSet loopt niet in init.
         recomputeVisibleReport(notify: false)
@@ -253,7 +253,7 @@ final class VersionsModel {
         }
     }
 
-    @concurrent nonisolated private static func appendSnapshot(_ report: VersionReport, to store: JSONFileStore<VersionHistory>) async {
+    @concurrent nonisolated private static func appendSnapshot(_ report: VersionReport, to store: any PersistentStore<VersionHistory>) async {
         do {
             var history = try store.load() ?? VersionHistory()
             history.append(report)

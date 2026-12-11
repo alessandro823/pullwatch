@@ -27,6 +27,11 @@ public struct VersionHistory: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// De momentopnames zoals de database ze bewaarde, oudste eerst.
+    package init(snapshots: [VersionSnapshot]) {
+        self.snapshots = snapshots
+    }
+
     public mutating func append(_ report: VersionReport) {
         let summaries = report.packageSummaries()
         let repos = report.repos.filter { $0.repo.contains("/") && $0.error == nil }.map { repo in

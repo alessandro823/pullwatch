@@ -94,7 +94,7 @@ of each part is in `docs/superpowers/specs/` and its plan in
   `Security/`: the vulnerability table and its cells, `AdvisoryInspector`.
   `Statistics/`: `StatsView` and its charts.
   `Branches/`: `BranchesModel` (pushes to branches of followed repositories,
-  kept in `branches.json`, no notifications and not unread), `BranchesView` (the sidebar section: search, repo and person
+  kept in the database's `branch_push` table, no notifications and not unread), `BranchesView` (the sidebar section: search, repo and person
   filters, "Alleen anderen"), `BranchFilter` and `BranchKindLabel`; the
   types and the log (`BranchPush`, `BranchHead`, `BranchLog`) are in `PullwatchCore/Branches/`
   and each provider reads heads in its `+Branches` file.
@@ -130,7 +130,8 @@ of each part is in `docs/superpowers/specs/` and its plan in
   of the running app) and the Settings tab `AgentsSettingsView` with its rows.
   `General/`: what two or more features use (`Pasteboard`, `CopyButton`
   with `AgentBriefButton`, `AgentBriefMenu`, `FilteredEmptyView`, `Pill`,
-  `AddButton`).
+  `AddButton`, and `TablePage`: a long list goes to a `Table` one page at a
+  time, a page more as its end scrolls into view).
   `Debug/`: debug-only tooling: `FakeGitHub` and `FakeWorld` (a GitHub
   without network and its repositories, for the UI tests and the camera
   tours), `SnapshotCamera`, `SnapshotTour`, `NotificationPreviewGallery` and
@@ -174,7 +175,7 @@ of each part is in `docs/superpowers/specs/` and its plan in
   the welcome window. Comparing the PNGs of two builds pixel by pixel shows a
   refactor changed nothing; only clocks and time stamps differ.
 - `PullwatchKit/`: the local Swift package (`Package.swift`), everything
-  without a window, in seven modules under `Sources/`. The names start with
+  without a window, in eight modules under `Sources/`. The names start with
   `Pullwatch` so a module never shares its name with a type in it.
   `PullwatchCore/`, by area, with no provider API code: `Model/` (models,
   `AppConfig`), `Providers/` (the `PRProvider` and `TokenSource` protocols,
@@ -199,8 +200,9 @@ of each part is in `docs/superpowers/specs/` and its plan in
   that can be switched off, vulnerability and version sources and the CI
   checks of pull requests; `SourcesOverview` lists every connection for the
   Sources tab and its copied overview), `AgentBrief/` (turns a section of
-  the repository page into a Markdown brief for an AI agent), `Updates/` (`UpdateChecker`, `Appcast`, `UpdateFeed`), `Support/` (HTTP, processes, JSON
-  store, Keychain and `SecretStores`, logging, localisation). `PullwatchGitHub/`:
+  the repository page into a Markdown brief for an AI agent), `Updates/` (`UpdateChecker`, `Appcast`, `UpdateFeed`), `Support/` (HTTP, processes, `PersistentStore` and the
+  JSON store, `Interner` (equal URLs and strings share one copy while the
+  stored state decodes or a version check runs), Keychain and `SecretStores`, logging, localisation). `PullwatchGitHub/`:
   `GitHubProvider` (github.com, GitHub Enterprise Server and GHE.com through
   `GitHubEndpoints`), and in `Auth/` the GitHub App device flow and token store
   (`GitHubAppAuth`, `GitHubAppTokenRefresher`), the `gh` token source and
@@ -270,12 +272,36 @@ of each part is in `docs/superpowers/specs/` and its plan in
   disconnected this agent. …"). The app links it. `docs/mcp.md` has the
   architecture, the peer check, the SDK workarounds, how to add a tool and
   how to test it end to end.
+  `PullwatchStore/`: the storage, one SQLite database `pullwatch.sqlite` in
+  the data folder on the system's `libsqlite3` (C API, no dependency):
+  `SQLite/` (`Database`, one `Connection` behind a `Mutex`, WAL, prepared
+  statements cached; `body` closures are `@Sendable` so the connection never
+  leaves the lock), `Schema/` (`Schema`, numbered steps on `PRAGMA
+  user_version`, never edit a released step; `TableMirror` remembers each
+  table's rows and writes only the rows that changed, a table loads in
+  chunks of 1,000 rows, one `JSONDecoder` call each, inside an `Interner`; `ListTable`, `StoreName` and `saved_value`),
+  `Stores/` (`HistoryStore`, `BranchLogStore`, `SeenStateStore`,
+  `VersionReportStore`, `VersionHistoryStore`, each a `PersistentStore`),
+  `Import/LegacyImporter` (takes the JSON files of before the database over
+  once and removes them, only when the database is on disk; one that does not
+  decode goes aside as `.corrupt-<time>-<id>`, a read error leaves it for the
+  next launch, a re-import over newer rows keeps `.bak`) and
+  `DataStores.open(directory:)` (a corrupt database goes aside and a new one
+  starts; if that fails too, it runs in memory). A row that does not decode
+  is skipped and kept, never deleted, and positions do not depend on the row
+  count, so pruning writes only deletes. Every table has real columns for what is searched, sorted or
+  pruned, and the row's whole value as JSON from its `Codable` type, so a new
+  field needs no schema step. `config.json` stays a `JSONFileStore` (small,
+  read by `pullwatch-mcp`). `PersistentStore` (in `PullwatchCore/Support/`)
+  is what the models and `PollEngine` see; `DeferredStore` saves after a
+  short rest, off the main thread. As a test host without its own data folder,
+  `AppServices` uses a database in memory.
   `PullwatchKit/Package.resolved` and the project's `Package.resolved` pin
   the same versions; a dependency change updates both. Every provider also reads the repositories a person adds by
   hand (`Account.extraRepos`, `PRProvider.checkRepository`), with an
   anonymous fallback for public repositories on github.com, gitlab.com and
   bitbucket.org only. The app links `PullwatchCore`, `PullwatchGitHub` (the sign-in
-  screens), `PullwatchProviders` and `PullwatchMCP` (the helper only
+  screens), `PullwatchProviders`, `PullwatchStore` and `PullwatchMCP` (the helper only
   `PullwatchMCP`). Only what another module or the app
   uses is `public`; what only the package's own modules share is `package`.
   A module with text has its own `Localizable.xcstrings` and its own
@@ -284,7 +310,7 @@ of each part is in `docs/superpowers/specs/` and its plan in
   `PullwatchGitHubTests`, `PullwatchAzureDevOpsTests`,
   `PullwatchGitLabTests`, `PullwatchBitbucketTests`, `PullwatchGiteaTests`,
   `PullwatchProvidersTests`,
-  `PullwatchMCPTests`),
+  `PullwatchMCPTests`, `PullwatchStoreTests`),
   and `PullwatchTestSupport` with the shared
   `MockHTTPClient`, `MockProcessRunner`, `InMemorySecretStore`, `TestClock`
   (starting at `Date.testStart`), `CLILocator.homebrew` and `.nothing`,

@@ -1,5 +1,6 @@
 import Foundation
 import PullwatchCore
+import PullwatchStore
 import Testing
 
 @testable import Pullwatch
@@ -40,18 +41,16 @@ import Testing
     }
 
     @Test func `The log is saved and read back`() throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "branches-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let store = DeferredFileStore(store: JSONFileStore<BranchLog>(url: url))
+        let store = DeferredStore(store: try DataStores.inMemory().branches)
         BranchesModel(store: store).apply([push("a")], retention: .forever, now: now)
         store.flush()
 
         #expect(BranchesModel(store: store).log.pushes.map(\.newSha) == ["a"])
     }
 
-    /// Pushes staan in branches.json in de datamap, los van de geschiedenis: history.json blijft
-    /// onaangeroerd en het aantal ongelezen verandert niet.
-    @Test func `Pushes go to branches.json and leave the history alone`() throws {
+    /// Pushes staan in hun eigen tabel van de database in de datamap, los van de geschiedenis: die
+    /// blijft onaangeroerd en het aantal ongelezen verandert niet.
+    @Test func `Pushes go to their own table and leave the history alone`() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "branches-\(UUID().uuidString)")
         let suite = "BranchesModelTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -70,8 +69,9 @@ import Testing
         services.flushStores()
 
         #expect(history.unreadCount == before)
-        #expect(FileManager.default.fileExists(atPath: directory.appending(path: "branches.json").path(percentEncoded: false)))
-        #expect(!FileManager.default.fileExists(atPath: directory.appending(path: "history.json").path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: directory.appending(path: DataStores.fileName).path(percentEncoded: false)))
+        #expect(try services.stores.branches.load()?.pushes.map(\.newSha) == ["a"])
+        #expect(try services.stores.history.load() == nil)
         #expect(BranchesModel(store: services.branchStore).log.pushes.map(\.newSha) == ["a"])
     }
 }

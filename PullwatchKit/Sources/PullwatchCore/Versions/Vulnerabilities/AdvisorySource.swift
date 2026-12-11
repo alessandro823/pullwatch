@@ -203,14 +203,6 @@ public struct VulnerabilityReference: Codable, Hashable, Sendable {
         self.url = url.interned
     }
 
-    private enum CodingKeys: String, CodingKey { case type, url }
-
-    /// Zoals de gegenereerde, met de link gedeeld (`Interner`): hetzelfde advies staat bij elke install.
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(type: try c.decode(String.self, forKey: .type), url: try c.decode(URL.self, forKey: .url))
-    }
-
     /// Eerst wat de oplossing laat zien, dan het advies zelf, dan de rest.
     var rank: Int {
         switch type {

@@ -2,18 +2,22 @@ import Foundation
 import PullwatchCore
 import PullwatchGitHub
 import PullwatchProviders
+import PullwatchStore
 
-/// Wat de modellen gebruiken maar geen view leest: de bestanden, de Keychain, de poll-engine, de
+/// Wat de modellen gebruiken maar geen view leest: de opslag, de Keychain, de poll-engine, de
 /// meldingen en het netwerk. Eén keer gemaakt door `AppModel`, en niet `@Observable`: niets
 /// hierin hoort een view opnieuw te laten tekenen.
 final class AppServices {
     let configStore: JSONFileStore<AppConfig>
-    // De grote bestanden: compact en na een korte rust buiten de main thread bewaard.
-    let historyStore: DeferredFileStore<History>
-    let branchStore: DeferredFileStore<BranchLog>
+    /// De database (`pullwatch.sqlite`) met de geschiedenis, de branches, de stand van de
+    /// poll-engine en de versiechecks.
+    let stores: DataStores
+    // Na een korte rust buiten de main thread bewaard; de database schrijft alleen wat veranderde.
+    let historyStore: DeferredStore<History>
+    let branchStore: DeferredStore<BranchLog>
     let legacyRecentStore: JSONFileStore<RecentList>
-    let versionStore: DeferredFileStore<VersionReport>
-    let versionHistoryStore: JSONFileStore<VersionHistory>
+    let versionStore: DeferredStore<VersionReport>
+    let versionHistoryStore: any PersistentStore<VersionHistory>
     let secrets = SecretStores.shared
     let engine: PollEngine
     let notifier = Notifier.shared
@@ -25,15 +29,22 @@ final class AppServices {
     init(defaults: UserDefaults = .standard) {
         func file(_ name: String) -> URL { AppPaths.file(name, defaults: defaults) }
         configStore = JSONFileStore(url: file("config.json"))
-        historyStore = DeferredFileStore(store: JSONFileStore(url: file("history.json"), compact: true))
-        branchStore = DeferredFileStore(store: JSONFileStore(url: file("branches.json"), compact: true))
+        stores = Self.openStores(defaults: defaults)
+        historyStore = DeferredStore(store: stores.history)
+        branchStore = DeferredStore(store: stores.branches)
         legacyRecentStore = JSONFileStore(url: file("recent.json"))
-        versionStore = DeferredFileStore(store: JSONFileStore(url: file("versions.json"), compact: true))
-        versionHistoryStore = JSONFileStore(url: file("version-history.json"))
-        engine = PollEngine(
-            makeProvider: { ProviderFactory.make($0, http: AppModel.networking) },
-            store: JSONFileStore<SeenState>(url: file("seen.json"), compact: true)
-        )
+        versionStore = DeferredStore(store: stores.versions)
+        versionHistoryStore = stores.versionHistory
+        engine = PollEngine(makeProvider: { ProviderFactory.make($0, http: AppModel.networking) }, store: stores.seen)
+    }
+
+    /// De database in de datamap. Als testhost zonder eigen datamap in het geheugen: een test
+    /// mag de echte geschiedenis nooit openen, laat staan de JSON-bestanden ervan overnemen.
+    private static func openStores(defaults: UserDefaults) -> DataStores {
+        if AppModel.isTestHost, defaults === UserDefaults.standard, let stores = try? DataStores.inMemory() {
+            return stores
+        }
+        return DataStores.open(directory: AppPaths.directory(defaults: defaults))
     }
 
     /// Schrijft wat nog op de rustperiode wacht meteen weg: bij afsluiten.

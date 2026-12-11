@@ -8,7 +8,7 @@ Pullwatch draait op je Mac en nergens anders. Het heeft geen account, geen eigen
 ## Wat op je Mac blijft
 
 - **Tokens** staan in de sleutelhanger van macOS, onder `nl.torrisi.pullwatch`. Log je in met `gh`, `az` of `glab`, dan blijft het token bij die tool.
-- **Instellingen, geschiedenis en uitkomsten van checks** zijn JSON-bestanden in `~/Library/Application Support/Pullwatch/`: `config.json`, `seen.json`, `history.json`, `versions.json` en `version-history.json`. Elke volledige check voegt een compacte momentopname toe aan `version-history.json` (versies, standen, aantallen kwetsbaarheden en package-updates per repository, hooguit 730 momentopnamen), bewaard voor statistieken door de tijd.
+- **Instellingen, geschiedenis en uitkomsten van checks** staan in `~/Library/Application Support/Pullwatch/`: de instellingen in `config.json`, de rest in de SQLite-database `pullwatch.sqlite` (de geschiedenis, pushes naar branches, wat elke poll zag en de versiechecks). Elke volledige check voegt een compacte momentopname toe (versies, standen, aantallen kwetsbaarheden en package-updates per repository, hooguit 730 momentopnamen), bewaard voor statistieken door de tijd. De JSON-bestanden van eerdere versies neemt Pullwatch bij de eerste start één keer over in de database; daarna verwijdert hij ze.
 
 Verwijder je een account, dan verdwijnt ook de geschiedenis ervan.
 

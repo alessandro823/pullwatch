@@ -11,7 +11,7 @@ public struct VersionReport: Codable, Equatable, Sendable {
     /// en checks (`VersionChecker.completingAdvisories`).
     public let advisories: [String: GitHubAdvisory]
     /// GHSA-ids en CVE's waar GitHub geen advies voor had, met het moment van vragen.
-    let advisoryMisses: [String: Date]
+    package let advisoryMisses: [String: Date]
     /// Wat de registers per versie zeggen, per `PackageUse.key`: voor de blokkades en de nieuwste
     /// bruikbare versie (`UpdateContext`), en als cache voor de volgende check (`VersionChecker`).
     public let packageMetadata: [String: PackageMetadata]

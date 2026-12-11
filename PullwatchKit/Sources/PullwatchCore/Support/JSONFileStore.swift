@@ -1,6 +1,8 @@
 public import Foundation
 
-public struct JSONFileStore<Value: Codable & Sendable>: Sendable {
+/// Eén waarde als JSON-bestand. Voor `config.json`, dat klein is, met de hand te lezen en ook
+/// door de helper `pullwatch-mcp` gelezen wordt; de grote stand staat in de database.
+public struct JSONFileStore<Value: Codable & Sendable>: PersistentStore {
     public let url: URL
     /// Zonder opmaak en volgorde: veel sneller te schrijven, en even goed te lezen. Voor de grote
     /// bestanden die niemand met de hand bewerkt; config.json blijft opgemaakt.
