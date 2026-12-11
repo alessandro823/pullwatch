@@ -3,7 +3,7 @@ import Testing
 @testable import PullwatchCore
 
 /// Opslaan na een korte rust, buiten de main thread: één schrijfbeurt per reeks wijzigingen.
-@Suite struct DeferredFileStoreTests {
+@Suite struct DeferredStoreTests {
     let url = FileManager.default.temporaryDirectory
         .appending(path: "deferred-\(UUID().uuidString)").appending(path: "value.json")
 
@@ -12,7 +12,7 @@ import Testing
     }
 
     @Test func `Two values within the delay write once, the last one`() throws {
-        let store = DeferredFileStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .seconds(60))
+        let store = DeferredStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .seconds(60))
 
         store.schedule(["a"])
         store.schedule(["b"])
@@ -23,7 +23,7 @@ import Testing
     }
 
     @Test func `Nothing is written before the delay`() throws {
-        let store = DeferredFileStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .seconds(60))
+        let store = DeferredStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .seconds(60))
 
         store.schedule(["a"])
 
@@ -32,7 +32,7 @@ import Testing
     }
 
     @Test func `After the delay the value is written by itself`() async throws {
-        let store = DeferredFileStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .milliseconds(10))
+        let store = DeferredStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .milliseconds(10))
 
         store.schedule(["a"])
         await store.waitUntilWritten()
@@ -42,7 +42,7 @@ import Testing
     }
 
     @Test func `Flush without a change writes nothing`() {
-        let store = DeferredFileStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .seconds(60))
+        let store = DeferredStore(store: JSONFileStore<[String]>(url: url, compact: true), delay: .seconds(60))
 
         store.flush()
 

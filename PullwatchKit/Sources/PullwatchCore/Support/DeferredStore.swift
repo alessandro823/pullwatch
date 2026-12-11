@@ -1,14 +1,14 @@
-public import Foundation
+import Foundation
 import Synchronization
 
 nonisolated private let logger = Log(category: "store")
 
 /// Bewaart een waarde na een korte rust, buiten de main thread. Meerdere wijzigingen kort na
 /// elkaar worden één schrijfbeurt met de laatste waarde; `flush()` schrijft meteen (bij
-/// afsluiten). Coderen en schrijven van een bestand van 12 MB kost honderden milliseconden;
-/// op de main thread zou elke klik zo lang haperen.
-public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
-    public let store: JSONFileStore<Value>
+/// afsluiten). Ook met de database, die alleen veranderde rijen schrijft, blijft het vergelijken
+/// van duizenden items werk dat niet op de main thread hoort.
+public final class DeferredStore<Value: Sendable>: Sendable {
+    public let store: any PersistentStore<Value>
     private let delay: Duration
     /// De waarde die nog weg moet en de wachttaak die hem gaat schrijven.
     private let state = Mutex<Pending>(Pending())
@@ -21,14 +21,12 @@ public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
         var timer: Task<Void, Never>?
     }
 
-    public init(store: JSONFileStore<Value>, delay: Duration = .seconds(1)) {
+    public init(store: any PersistentStore<Value>, delay: Duration = .seconds(1)) {
         self.store = store
         self.delay = delay
     }
 
-    public var url: URL { store.url }
-
-    /// Leest het bestand zoals `JSONFileStore.load()`.
+    /// Leest zoals `PersistentStore.load()`.
     public func load() throws -> Value? {
         try store.load()
     }
@@ -77,7 +75,7 @@ public final class DeferredFileStore<Value: Codable & Sendable>: Sendable {
                 try store.save(value)
                 count += 1
             } catch {
-                logger.error("\(store.url.lastPathComponent) opslaan mislukt: \(error.localizedDescription)")
+                logger.error("\(Value.self) opslaan mislukt: \(error.localizedDescription)")
             }
         }
     }

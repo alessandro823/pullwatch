@@ -118,7 +118,7 @@ public actor PollEngine {
     private static let maxRateLimitWait: TimeInterval = 3600
 
     private let makeProvider: ProviderFactory
-    private let store: JSONFileStore<SeenState>?
+    private let store: (any PersistentStore<SeenState>)?
     /// Niet `private`: `PollEngine+Branches` leest de tijd.
     let now: @Sendable () -> Date
     /// Niet `private`: `PollEngine+Branches` werkt de branch-heads bij.
@@ -188,7 +188,7 @@ public actor PollEngine {
 
     public init(
         makeProvider: @escaping ProviderFactory,
-        store: JSONFileStore<SeenState>?,
+        store: (any PersistentStore<SeenState>)?,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.makeProvider = makeProvider

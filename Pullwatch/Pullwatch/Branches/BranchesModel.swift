@@ -4,19 +4,19 @@ import PullwatchCore
 
 nonisolated private let logger = Log(category: "app")
 
-/// De branches van de gevolgde repo's: de boom zoals hij nu is (`trees`, uit seen.json van de
-/// poll-engine) en de pushes die Pullwatch zag (branches.json). Ze tellen niet mee als ongelezen
-/// en geven geen melding.
+/// De branches van de gevolgde repo's: de boom zoals hij nu is (`trees`, uit de stand van de
+/// poll-engine) en de pushes die Pullwatch zag (de tabel `branch_push`). Ze tellen niet mee
+/// als ongelezen en geven geen melding.
 @Observable
 final class BranchesModel {
     private(set) var log: BranchLog
     /// Per gevolgde repo de branches met hun ouder en afstand; gezet na elke branch-poll.
     var trees: [RepoBranches] = []
 
-    @ObservationIgnored private let store: DeferredFileStore<BranchLog>?
+    @ObservationIgnored private let store: DeferredStore<BranchLog>?
 
     /// `nil` houdt alles in het geheugen (tests).
-    init(store: DeferredFileStore<BranchLog>?) {
+    init(store: DeferredStore<BranchLog>?) {
         self.store = store
         var initial = BranchLog()
         do {

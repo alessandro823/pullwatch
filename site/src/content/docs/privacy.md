@@ -8,7 +8,7 @@ Pullwatch runs on your Mac and nowhere else. It has no account, no server of its
 ## What stays on your Mac
 
 - **Tokens** live in the macOS Keychain, under `nl.torrisi.pullwatch`. When you sign in with `gh`, `az` or `glab`, the token stays with that tool.
-- **Settings, history and check results** are JSON files in `~/Library/Application Support/Pullwatch/`: `config.json`, `seen.json`, `history.json`, `versions.json` and `version-history.json`. Every full check adds a compact snapshot to `version-history.json` (versions, states, vulnerability counts and package updates per repository, at most 730 snapshots), kept for statistics over time.
+- **Settings, history and check results** are in `~/Library/Application Support/Pullwatch/`: the settings in `config.json`, everything else in the SQLite database `pullwatch.sqlite` (the history, branch pushes, what each poll saw, and the version checks). Every full check adds a compact snapshot (versions, states, vulnerability counts and package updates per repository, at most 730 snapshots), kept for statistics over time. Pullwatch moves the JSON files of earlier versions into the database once, on the first start, and then removes them.
 
 Removing an account removes its history too.
 

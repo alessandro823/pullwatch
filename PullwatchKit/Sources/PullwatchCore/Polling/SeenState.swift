@@ -19,11 +19,11 @@ public import Foundation
 /// (`MergeQueueEntry`), zodat uit de rij gaan ook na een herstart te zien is; ook geprunet met `seen`.
 public struct SeenState: Codable, Equatable, Sendable {
     public var seen: [String: Date] = [:]
-    var lastSettings: [String: FilterSettings] = [:]
-    var tagSeeded: [String: Date] = [:]
-    var syncMarks: [String: SyncMark] = [:]
+    package var lastSettings: [String: FilterSettings] = [:]
+    package var tagSeeded: [String: Date] = [:]
+    package var syncMarks: [String: SyncMark] = [:]
     public var coAuthors: [String: CoAuthorMark] = [:]
-    var tagFingerprints: [String: String] = [:]
+    package var tagFingerprints: [String: String] = [:]
     public var checks: [String: CheckMark] = [:]
     /// Per eigen open PR (dedupKey) wat de vorige poll van zijn reviews bekend was (`ReviewMark`);
     /// ook geprunet met `seen`.
@@ -211,7 +211,7 @@ public struct QueueMark: Codable, Equatable, Sendable {
 /// Moment en context van de laatste geslaagde geschiedenis-sync van een account. Wijken de
 /// sync-relevante filtersettings (`FilterSettings.sameSyncScope`) of de bewaartermijn af, dan is
 /// de volgende sync weer een volledige eerste sync.
-struct SyncMark: Codable, Equatable, Sendable {
+package struct SyncMark: Codable, Equatable, Sendable {
     public var at: Date
     public var settings: FilterSettings
     public var retention: HistoryRetention

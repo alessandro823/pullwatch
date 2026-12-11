@@ -181,8 +181,13 @@ CI treats warnings as errors.
   through `ProcessRunner`, so tests can stub both.
 - Tokens live in the Keychain (`Keychain.swift`, `SecretStores`). Settings
   are `AppConfig` in `~/Library/Application Support/Pullwatch/config.json`
-  through `JSONFileStore` (history and seen state likewise); only small UI
-  state is in `UserDefaults`. Never a token in `UserDefaults` or a file.
+  through `JSONFileStore`; the history, the branches, the seen state and
+  the version checks are in `pullwatch.sqlite` through `PullwatchStore`.
+  A model or `PollEngine` sees only a `PersistentStore`, so a test gives a
+  file or `DataStores.inMemory()`. A new kind of stored data is a new table
+  in a new `Schema` step; a new field of a stored type is `decodeIfPresent`
+  and needs no step. Only small UI state is in `UserDefaults`. Never a token
+  in `UserDefaults`, a file or the database.
 - Logging with `Log(category:)`, which wraps
   `Logger(subsystem: "nl.torrisi.pullwatch", category:)`.
 

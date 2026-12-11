@@ -10,6 +10,7 @@
 		0000000000000000000C0001 /* PullwatchCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000B0001 /* PullwatchCore */; };
 		0000000000000000000C0002 /* PullwatchGitHub in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000B0002 /* PullwatchGitHub */; };
 		0000000000000000000C0003 /* PullwatchProviders in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000B0003 /* PullwatchProviders */; };
+		0000000000000000000C000A /* PullwatchStore in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000B0009 /* PullwatchStore */; };
 		0000000000000000000C0004 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000B0004 /* Sparkle */; };
 		0000000000000000000C0005 /* PullwatchMCP in Frameworks */ = {isa = PBXBuildFile; productRef = 0000000000000000000B0005 /* PullwatchMCP */; };
 		0000000000000000000C0006 /* pullwatch-mcp in Embed Helpers */ = {isa = PBXBuildFile; fileRef = 000000000000000000000123 /* pullwatch-mcp */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -110,6 +111,7 @@
 				0000000000000000000C0001 /* PullwatchCore in Frameworks */,
 				0000000000000000000C0002 /* PullwatchGitHub in Frameworks */,
 				0000000000000000000C0003 /* PullwatchProviders in Frameworks */,
+				0000000000000000000C000A /* PullwatchStore in Frameworks */,
 				0000000000000000000C0004 /* Sparkle in Frameworks */,
 				0000000000000000000C0005 /* PullwatchMCP in Frameworks */,
 				0000000000000000000C0008 /* SimpleIcons in Frameworks */,
@@ -185,6 +187,7 @@
 				0000000000000000000B0001 /* PullwatchCore */,
 				0000000000000000000B0002 /* PullwatchGitHub */,
 				0000000000000000000B0003 /* PullwatchProviders */,
+				0000000000000000000B0009 /* PullwatchStore */,
 				0000000000000000000B0004 /* Sparkle */,
 				0000000000000000000B0005 /* PullwatchMCP */,
 				0000000000000000000B0007 /* SimpleIcons */,
@@ -743,6 +746,10 @@
 		0000000000000000000B0003 /* PullwatchProviders */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PullwatchProviders;
+		};
+		0000000000000000000B0009 /* PullwatchStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PullwatchStore;
 		};
 		0000000000000000000B0004 /* Sparkle */ = {
 			isa = XCSwiftPackageProductDependency;

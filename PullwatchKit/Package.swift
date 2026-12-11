@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "PullwatchGitHub", targets: ["PullwatchGitHub"]),
         .library(name: "PullwatchProviders", targets: ["PullwatchProviders"]),
         .library(name: "PullwatchMCP", targets: ["PullwatchMCP"]),
+        .library(name: "PullwatchStore", targets: ["PullwatchStore"]),
     ],
     dependencies: [
         // De officiële MCP Swift SDK, op een exacte release: JSON-RPC, de levenscyclus en de
@@ -35,6 +36,8 @@ let package = Package(
             name: "PullwatchProviders",
             dependencies: ["PullwatchCore", "PullwatchGitHub", "PullwatchAzureDevOps", "PullwatchGitLab", "PullwatchBitbucket", "PullwatchGitea"]
         ),
+        // De opslag: één SQLite-database via de C-API van het systeem (libsqlite3), geen afhankelijkheid.
+        .target(name: "PullwatchStore", dependencies: ["PullwatchCore"], linkerSettings: [.linkedLibrary("sqlite3")]),
         // De MCP-server voor agents: het toolregister en de begrenzing bovenop de SDK.
         .target(
             name: "PullwatchMCP",
@@ -57,6 +60,7 @@ let package = Package(
                 "PullwatchTestSupport",
             ]
         ),
+        .testTarget(name: "PullwatchStoreTests", dependencies: ["PullwatchStore", "PullwatchCore", "PullwatchTestSupport"]),
         .testTarget(name: "PullwatchMCPTests", dependencies: ["PullwatchMCP", "PullwatchCore", .product(name: "MCP", package: "swift-sdk")]),
     ]
 )

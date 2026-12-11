@@ -4,7 +4,7 @@ import PullwatchCore
 
 nonisolated private let logger = Log(category: "app")
 
-/// De geschiedenis van PR's en tags (history.json) met wat gelezen is, de lijstjes van het menu,
+/// De geschiedenis van PR's en tags (in de database) met wat gelezen is, de lijstjes van het menu,
 /// het aantal ongelezen op het Dock-icoon en de statistieken eruit.
 @Observable
 final class HistoryModel {
@@ -36,9 +36,9 @@ final class HistoryModel {
         do {
             stored = try store.load()
         } catch {
+            // Een rij die niet te lezen is slaat de opslag zelf over; dit is de database die faalt.
             logger.error("history onleesbaar, start leeg: \(error.localizedDescription)")
             storedUnreadable = true
-            Self.moveAside(store.url)
         }
         var legacy: RecentList?
         if !storedUnreadable {
@@ -57,18 +57,6 @@ final class HistoryModel {
         if needsSave { save() }
         // In init loopt didSet niet: het menu hier één keer vullen.
         recomputeMenu()
-    }
-
-    /// Zet een onleesbaar bestand opzij als `<naam>.corrupt-<unix-tijd>`, zodat het niet overschreven wordt.
-    private static func moveAside(_ url: URL) {
-        let timestamp = Int(Date().timeIntervalSince1970)
-        let target = url.deletingLastPathComponent().appending(path: "\(url.lastPathComponent).corrupt-\(timestamp)")
-        do {
-            try FileManager.default.moveItem(at: url, to: target)
-            logger.notice("onleesbaar bestand bewaard als \(target.lastPathComponent)")
-        } catch {
-            logger.error("opzij zetten van \(url.lastPathComponent) mislukt: \(error.localizedDescription)")
-        }
     }
 
     private func recomputeMenu() {

@@ -8,7 +8,7 @@ Pullwatch fonctionne sur votre Mac et nulle part ailleurs. Il n’a ni compte, n
 ## Ce qui reste sur votre Mac
 
 - **Les jetons** sont dans le trousseau de macOS, sous `nl.torrisi.pullwatch`. Quand vous vous connectez avec `gh`, `az` ou `glab`, le jeton reste dans cet outil.
-- **Les réglages, l’historique et les résultats des vérifications** sont des fichiers JSON dans `~/Library/Application Support/Pullwatch/` : `config.json`, `seen.json`, `history.json`, `versions.json` et `version-history.json`. Chaque vérification complète ajoute un instantané compact à `version-history.json` (versions, états, nombres de vulnérabilités et mises à jour de paquets par dépôt, 730 instantanés au maximum), conservé pour les statistiques dans le temps.
+- **Les réglages, l’historique et les résultats des vérifications** se trouvent dans `~/Library/Application Support/Pullwatch/` : les réglages dans `config.json`, tout le reste dans la base de données SQLite `pullwatch.sqlite` (l’historique, les pushs sur les branches, ce que chaque interrogation a vu et les vérifications de versions). Chaque vérification complète ajoute un instantané compact (versions, états, nombres de vulnérabilités et mises à jour de paquets par dépôt, 730 instantanés au maximum), conservé pour les statistiques dans le temps. Au premier démarrage, Pullwatch reprend une fois les fichiers JSON des versions précédentes dans la base de données, puis les supprime.
 
 Supprimer un compte supprime aussi son historique.
 
