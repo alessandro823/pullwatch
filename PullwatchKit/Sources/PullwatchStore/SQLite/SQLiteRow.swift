@@ -41,4 +41,10 @@ struct SQLiteRow {
         guard let bytes = sqlite3_column_blob(statement, column) else { return Data() }
         return Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, column)))
     }
+
+    /// Plakt de bytes van een tekst- of blobkolom achter `data`, zonder tussenkopie.
+    func append(_ column: Int32, to data: inout Data) {
+        guard let bytes = sqlite3_column_blob(statement, column) else { return }
+        data.append(bytes.assumingMemoryBound(to: UInt8.self), count: Int(sqlite3_column_bytes(statement, column)))
+    }
 }

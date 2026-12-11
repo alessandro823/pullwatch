@@ -35,6 +35,27 @@ import Testing
         #expect(loaded.items.map(\.id) == history.items.map(\.id))
     }
 
+    @Test func `More rows than one chunk read back the same, in their order`() throws {
+        let history = History.fixture(count: 2 * TableMirror<HistoryItem>.chunkSize + 7)
+        try store.save(history)
+
+        let loaded = try #require(try HistoryStore(database: database).load())
+
+        #expect(loaded.items.map(\.id) == history.items.map(\.id))
+        #expect(loaded == history)
+    }
+
+    @Test func `An unreadable row in a later chunk skips only that row`() throws {
+        let history = History.fixture(count: TableMirror<HistoryItem>.chunkSize + 10)
+        try store.save(history)
+        let broken = history.items[TableMirror<HistoryItem>.chunkSize + 3].id
+        try database.write { try $0.run("UPDATE history_item SET item = '{}' WHERE id = ?", [.text(broken)]) }
+
+        let loaded = try #require(try HistoryStore(database: database).load())
+
+        #expect(loaded.items.map(\.id) == history.items.map(\.id).filter { $0 != broken })
+    }
+
     @Test func `Marking one item read writes one row`() throws {
         var history = History.fixture(count: 200)
         try store.save(history)

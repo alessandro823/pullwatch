@@ -120,24 +120,37 @@ struct TableMirror<Row: Equatable & Sendable>: Sendable {
         return (readable, mirror)
     }
 
-    /// Alle rijen als één JSON-array uit SQLite en één decodeerbeurt: een `JSONDecoder` per rij
-    /// kost bij duizenden rijen meer dan het lezen zelf. Faalt als één rij niet te lezen is;
-    /// dan leest `loadedPerRow` ze één voor één.
+    /// Rijen per keer in het geheugen bij het laden: genoeg om de vaste kosten van een
+    /// decodeerbeurt te delen, weinig genoeg om de piek laag te houden.
+    static var chunkSize: Int { 1000 }
+
+    /// De JSON van de rijen plakt hier aan elkaar tot arrays van `chunkSize` en gaat zo door één
+    /// `JSONDecoder`: een decoder per rij kost bij duizenden rijen meer dan het lezen zelf, en
+    /// alles in één array zette tientallen megabytes tekst tegelijk in het geheugen. Faalt als één
+    /// rij niet te lezen is; dan leest `loadedPerRow` ze één voor één.
     private func loadedInBulk(_ connection: Connection, _ bulk: TableLayout<Row>.Bulk, decoder: JSONDecoder) throws -> [Loaded] {
+        var loaded: [Loaded] = []
         var keys: [(key: String, position: Int)] = []
-        try connection.query("SELECT \(layout.key), \(positionColumn) FROM \(layout.table) ORDER BY \(layout.orderBy)") { row in
+        var chunk = Data("[".utf8)
+        func decodeChunk() throws {
+            guard !keys.isEmpty else { return }
+            chunk.append(UInt8(ascii: "]"))
+            let rows = try bulk.decode(chunk, decoder)
+            guard rows.count == keys.count else { throw CocoaError(.coderReadCorrupt) }
+            loaded.append(contentsOf: zip(keys, rows).map { ($0.key, $0.position, $1) })
+            keys.removeAll(keepingCapacity: true)
+            chunk = Data("[".utf8)
+        }
+        try connection.query(
+            "SELECT \(layout.key), \(positionColumn), \(bulk.column) FROM \(layout.table) ORDER BY \(layout.orderBy)"
+        ) { row in
+            if !keys.isEmpty { chunk.append(UInt8(ascii: ",")) }
             keys.append((row.string(0), Int(row.int(1))))
+            row.append(2, to: &chunk)
+            if keys.count == Self.chunkSize { try decodeChunk() }
         }
-        guard !keys.isEmpty else { return [] }
-        var data = Data()
-        // Aan elkaar geplakt, niet `json_group_array(json(…))`: de JSON is van ons zelf, en SQLite
-        // hoeft hem zo niet eerst te ontleden en opnieuw te schrijven (megabytes bij de bomen).
-        try connection.query("SELECT '[' || group_concat(\(bulk.column), ',' ORDER BY \(layout.orderBy)) || ']' FROM \(layout.table)") { row in
-            data = row.data(0)
-        }
-        let rows = try bulk.decode(data, decoder)
-        guard rows.count == keys.count else { throw CocoaError(.coderReadCorrupt) }
-        return zip(keys, rows).map { ($0.key, $0.position, $1) }
+        try decodeChunk()
+        return loaded
     }
 
     /// Eén rij tegelijk; een rij die niet te decoderen is (een nieuwere app schreef hem, of hij
