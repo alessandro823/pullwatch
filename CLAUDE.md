@@ -130,7 +130,8 @@ of each part is in `docs/superpowers/specs/` and its plan in
   of the running app) and the Settings tab `AgentsSettingsView` with its rows.
   `General/`: what two or more features use (`Pasteboard`, `CopyButton`
   with `AgentBriefButton`, `AgentBriefMenu`, `FilteredEmptyView`, `Pill`,
-  `AddButton`).
+  `AddButton`, and `TablePage`: a long list goes to a `Table` one page at a
+  time, a page more as its end scrolls into view).
   `Debug/`: debug-only tooling: `FakeGitHub` and `FakeWorld` (a GitHub
   without network and its repositories, for the UI tests and the camera
   tours), `SnapshotCamera`, `SnapshotTour`, `NotificationPreviewGallery` and
@@ -200,7 +201,8 @@ of each part is in `docs/superpowers/specs/` and its plan in
   checks of pull requests; `SourcesOverview` lists every connection for the
   Sources tab and its copied overview), `AgentBrief/` (turns a section of
   the repository page into a Markdown brief for an AI agent), `Updates/` (`UpdateChecker`, `Appcast`, `UpdateFeed`), `Support/` (HTTP, processes, `PersistentStore` and the
-  JSON store, Keychain and `SecretStores`, logging, localisation). `PullwatchGitHub/`:
+  JSON store, `InternTable` (equal URLs and strings share one copy while the
+  stored state decodes), Keychain and `SecretStores`, logging, localisation). `PullwatchGitHub/`:
   `GitHubProvider` (github.com, GitHub Enterprise Server and GHE.com through
   `GitHubEndpoints`), and in `Auth/` the GitHub App device flow and token store
   (`GitHubAppAuth`, `GitHubAppTokenRefresher`), the `gh` token source and
@@ -276,8 +278,8 @@ of each part is in `docs/superpowers/specs/` and its plan in
   statements cached; `body` closures are `@Sendable` so the connection never
   leaves the lock), `Schema/` (`Schema`, numbered steps on `PRAGMA
   user_version`, never edit a released step; `TableMirror` remembers each
-  table's rows and writes only the rows that changed, a whole table loads
-  with one `JSONDecoder` call; `ListTable`, `StoreName` and `saved_value`),
+  table's rows and writes only the rows that changed, a table loads in
+  chunks of 1,000 rows, one `JSONDecoder` call each, inside an `InternTable`; `ListTable`, `StoreName` and `saved_value`),
   `Stores/` (`HistoryStore`, `BranchLogStore`, `SeenStateStore`,
   `VersionReportStore`, `VersionHistoryStore`, each a `PersistentStore`),
   `Import/LegacyImporter` (takes the JSON files of before the database over

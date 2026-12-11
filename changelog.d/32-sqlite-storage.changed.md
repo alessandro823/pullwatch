@@ -1,1 +1,2 @@
 - Pullwatch keeps its history, branch pushes, poll state and version checks in one SQLite database instead of large JSON files, and saves only what changed. Saving after a poll or a click is many times faster. On first launch the JSON files are moved into the database once and then removed; `config.json` stays.
+- Pullwatch also uses about half the memory after it starts, and the list of pull requests and tags loads more rows as you scroll instead of all at once.

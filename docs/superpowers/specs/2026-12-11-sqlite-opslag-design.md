@@ -63,6 +63,30 @@ groter.
 - Een oudere versie na deze ziet de database niet: hij begint met een lege geschiedenis en
   seedt stil. Geen dubbele meldingen, wel een lege lijst tot de sync hem weer vult.
 
+## Geheugen
+
+Gemeten met `footprint` en `heap` op dezelfde kopie (Release-build, de database al gevuld).
+De geïnstalleerde 0.12.1 stond op 504 MB met een piek van 557 MB; daarvan hield de tabel
+van PR's 27 kopieën van de hele lijst vast (82 MB), via de rijen van SwiftUI.
+
+| | voor | na |
+|---|---|---|
+| na het starten | 158 MB | 83 tot 87 MB |
+| piek bij het laden | 142 MB | 108 MB |
+| met de lijst van PR's open | 194 MB | 190 MB |
+
+- Gelijke waarden delen (`InternTable`): duizenden PR's en pushes hebben dezelfde avatar,
+  repo en auteur. Een overload van `KeyedDecodingContainer.decode` voor `URL` en `String`
+  in PullwatchCore deelt ze zolang er een tabel is (een `@TaskLocal`); het aantal `URL`'s
+  ging van 58.567 naar 32.271, de strings van 23 naar 15 MB.
+- Laden in stukken van 1.000 rijen: één groot `group_concat` zette de hele tabel als tekst in
+  het geheugen naast wat eruit gedecodeerd werd.
+- De tabel van PR's en tags krijgt een pagina van 200 rijen, en meer zodra het einde in
+  beeld komt (`TablePage`). Zoeken, sorteren en "alles gelezen" gaan over alle rijen. Een
+  kopie die SwiftUI vasthoudt is zo hooguit een pagina groot.
+- Het versierapport per repo uit de database halen is niet gedaan: alle arrays ervan samen
+  zijn 3,5 MB. De geschiedenis zelf is na het delen 5 MB, de spiegel ervan 9 MB.
+
 ## Niet in deze stap
 
 De modellen vragen de database nog niet zelf (een lijst als query, zoeken met FTS5). Dat
