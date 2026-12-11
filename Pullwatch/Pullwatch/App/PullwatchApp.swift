@@ -39,9 +39,11 @@ struct PullwatchApp: App {
         .menuBarExtraStyle(.window)
 
         Window("Pullwatch", id: WindowID.main.rawValue) {
-            MainView()
-                .appModels(model)
-                .countsAsOpenWindow(WindowID.main.rawValue)
+            ReleasedWhenClosed(minWidth: MainView.minWidth, minHeight: MainView.minHeight) {
+                MainView()
+            }
+            .appModels(model)
+            .countsAsOpenWindow(WindowID.main.rawValue)
         }
         .commands { AppCommands(model: model) }
         .windowResizability(.contentMinSize)
