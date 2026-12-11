@@ -106,13 +106,13 @@ public struct PullRequest: Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         accountId = try c.decode(UUID.self, forKey: .accountId)
-        repo = try c.decode(String.self, forKey: .repo)
+        repo = try c.decode(String.self, forKey: .repo).interned
         number = try c.decode(Int.self, forKey: .number)
         title = try c.decode(String.self, forKey: .title)
-        authorId = try c.decode(String.self, forKey: .authorId)
-        authorName = try c.decode(String.self, forKey: .authorName)
+        authorId = try c.decode(String.self, forKey: .authorId).interned
+        authorName = try c.decode(String.self, forKey: .authorName).interned
         // Ontbreekt in JSON van vóór de foto's van de API.
-        authorAvatarURL = try c.decodeIfPresent(URL.self, forKey: .authorAvatarURL)
+        authorAvatarURL = try c.decodeIfPresent(URL.self, forKey: .authorAvatarURL).interned
         isDraft = try c.decode(Bool.self, forKey: .isDraft)
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         webURL = try c.decode(URL.self, forKey: .webURL)
@@ -129,8 +129,8 @@ public struct PullRequest: Codable, Hashable, Sendable {
         // Ontbreekt in JSON van vóór de melding "uit de rij".
         leftQueue = try c.decodeIfPresent(MergeQueueExit.self, forKey: .leftQueue)
         // Ontbreekt in JSON van vóór de boom in Branches.
-        sourceBranch = try c.decodeIfPresent(String.self, forKey: .sourceBranch)
-        targetBranch = try c.decodeIfPresent(String.self, forKey: .targetBranch)
+        sourceBranch = try c.decodeIfPresent(String.self, forKey: .sourceBranch).interned
+        targetBranch = try c.decodeIfPresent(String.self, forKey: .targetBranch).interned
     }
 
     /// Open, niet in de rij, en eerder uit de rij gegaan zonder te mergen.
@@ -162,6 +162,18 @@ public struct Person: Codable, Hashable, Sendable {
         self.login = login
         self.email = email
         self.avatarURL = avatarURL
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name).interned
+        login = try c.decodeIfPresent(String.self, forKey: .login).interned
+        email = try c.decodeIfPresent(String.self, forKey: .email).interned
+        avatarURL = try c.decodeIfPresent(URL.self, forKey: .avatarURL).interned
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, login, email, avatarURL
     }
 
     /// Zoals de persoon in lijsten heet: de login (net als `PullRequest.authorName` bij GitHub),

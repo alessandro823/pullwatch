@@ -61,6 +61,10 @@ public struct VersionChecker: Sendable {
 
     /// `progress(done, total)` na het bepalen van de repo's en na elke gescande repo.
     public func run(accounts: [Account], progress: @escaping @Sendable (Int, Int) async -> Void = { _, _ in }) async -> VersionReport {
+        await Interner.shared { await runAll(accounts: accounts, progress: progress) }
+    }
+
+    private func runAll(accounts: [Account], progress: @escaping @Sendable (Int, Int) async -> Void) async -> VersionReport {
         // 1. Gevolgde repo's per account.
         var targets: [(account: Account, provider: any PRProvider, repos: [String])] = []
         var results: [RepoVersions] = []
@@ -116,7 +120,9 @@ public struct VersionChecker: Sendable {
     public func run(
         account: Account, repo: String
     ) async -> (repo: RepoVersions, latest: [String: PackageLatest], metadata: [String: PackageMetadata]) {
-        let checked = await check([(account, makeProvider(account), [repo])], published: previousPublished, progress: { _, _ in })
+        let checked = await Interner.shared {
+            await check([(account, makeProvider(account), [repo])], published: previousPublished, progress: { _, _ in })
+        }
         return (checked.repos.first ?? RepoVersions(accountId: account.id, repo: repo, components: []), checked.latest, checked.metadata)
     }
 
@@ -141,7 +147,7 @@ public struct VersionChecker: Sendable {
             if !repos.isEmpty { targets.append((account, provider, repos)) }
         }
         guard !targets.isEmpty else { return ([], [:], [:]) }
-        return await check(targets, published: previousPublished, progress: progress)
+        return await Interner.shared { await check(targets, published: previousPublished, progress: progress) }
     }
 
     /// Stap 2 t/m 6 voor de opgegeven repo's per account; `published` zijn de eigen packages.

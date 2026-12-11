@@ -15,7 +15,7 @@ public struct JSONFileStore<Value: Codable & Sendable>: Sendable {
     public func load() throws -> Value? {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return nil }
         let data = try Data(contentsOf: url)
-        return try JSONDecoder().decode(Value.self, from: data)
+        return try Interner.shared { try JSONDecoder().decode(Value.self, from: data) }
     }
 
     public func save(_ value: Value) throws {
