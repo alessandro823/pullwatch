@@ -99,7 +99,9 @@ without FerroLICENCE's token: Pullwatch's releases are public.
 The release workflow reads these Actions secrets (repository Settings,
 Secrets and variables, Actions, New repository secret). They belong to the
 maintainer and never enter the repository. Without them the workflow stops
-in its first job and names the missing ones; CI never needs them.
+after its first job with a notice that names the missing ones, and the run
+stays green, so a release from the Mac does not send a failure e-mail; CI
+never needs them.
 
 | Secret | What |
 |---|---|

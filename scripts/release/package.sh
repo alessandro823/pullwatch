@@ -38,11 +38,29 @@ trap cleanup EXIT
 swift "$here/dmg-background.swift" "$work/" >/dev/null
 tiffutil -cathidpicheck "$work/background.png" "$work/background@2x.png" -out "$work/background.tiff" >/dev/null
 
+# diskutil image faalt op de macOS-runners van GitHub af en toe met "lacks the
+# proper privileges" of "Resource busy"; een tweede poging lukt dan wel.
+retry() {
+  local attempt
+  for attempt in 1 2 3; do
+    "$@" && return 0
+    echo "attempt $attempt of 3 failed: $*" >&2
+    sleep $((attempt * 5))
+  done
+  return 1
+}
+
+# Een image maken over een half geschreven bestand van een mislukte poging heen.
+create_image() {
+  rm -f "${@: -1}"
+  diskutil image create "$@"
+}
+
 writable="$work/writable.dmg"
 megabytes=$(($(du -sm "$app" | cut -f1) + 20))
-diskutil image create blank --fs APFS --size "${megabytes}m" --volumeName "$volume" "$writable" >/dev/null
+retry create_image blank --fs APFS --size "${megabytes}m" --volumeName "$volume" "$writable" >/dev/null
 if [ -d "$mounted" ]; then diskutil eject "$mounted" >/dev/null; fi
-diskutil image attach "$writable" >/dev/null
+retry diskutil image attach "$writable" >/dev/null
 [ -d "$mounted" ] || {
   echo "the writable image did not mount at $mounted" >&2
   exit 1
@@ -88,6 +106,5 @@ done
 }
 sync
 diskutil eject "$mounted" >/dev/null
-rm -f "$out/Pullwatch-$version.dmg"
-diskutil image create from --format ULFO "$writable" "$out/Pullwatch-$version.dmg" >/dev/null
+retry create_image from --format ULFO "$writable" "$out/Pullwatch-$version.dmg" >/dev/null
 echo "packaged Pullwatch-$version.dmg and Pullwatch-$version.zip in $out"

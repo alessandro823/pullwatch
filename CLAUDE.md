@@ -499,7 +499,7 @@ a draft release with the changelog section as notes (a tag
 Alessandro checks the draft and publishes it; the app reads the latest
 release's appcast once a day and Sparkle installs the update (without a
 public key in the build, `UpdateChecker` shows a download button). The secrets are his and
-exist only in his repository: in the fork the lane stops at once and names
+exist only in his repository: without them the lane stops at once, green, and names
 the missing ones. `docs/releasing.md` has the procedure and the secret
 names. `release.sh` on his Mac (notarytool profile `pullwatch`) still makes
 the same files. Every change worth noting adds a fragment under
