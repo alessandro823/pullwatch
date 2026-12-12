@@ -70,9 +70,22 @@ ln -s /Applications "$mounted/Applications"
 mkdir "$mounted/.background"
 cp "$work/background.tiff" "$mounted/.background/background.tiff"
 
+# Finder ziet een net gekoppeld image soms pas na een paar seconden; op de
+# runners van GitHub faalde de opmaak dan met "Can't get disk" (-1728).
+finder_sees_disk() {
+  for _ in $(seq 1 30); do
+    [ "$(osascript -e 'on run argv' -e 'tell application "Finder" to return exists disk (item 1 of argv)' -e 'end run' "$volume" 2>/dev/null)" = "true" ] && return 0
+    sleep 1
+  done
+  echo "Finder does not see the disk $volume" >&2
+  return 1
+}
+
 # De posities zijn die van dmg-background.swift: iconen op (170, 200) en
 # (490, 200) in een venster van 660 bij 400.
-osascript - "$volume" <<'APPLESCRIPT' >/dev/null
+layout_window() {
+  finder_sees_disk || return 1
+  osascript - "$volume" <<'APPLESCRIPT' >/dev/null
 on run argv
   tell application "Finder"
     tell disk (item 1 of argv)
@@ -96,6 +109,8 @@ on run argv
   end tell
 end run
 APPLESCRIPT
+}
+retry layout_window
 for _ in $(seq 1 20); do
   [ -f "$mounted/.DS_Store" ] && break
   sleep 0.5
