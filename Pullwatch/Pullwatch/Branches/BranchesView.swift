@@ -22,8 +22,19 @@ struct BranchesView: View {
     @State private var showsInspector = true
     /// Dichtgeklapte repo's (`RepoBranches.id`).
     @State private var collapsed: Set<String> = []
-    /// De zichtbare rijen; opnieuw berekend als filter, boom of log verandert.
-    @State private var rows: [BranchRow] = []
+    /// De zichtbare rijen, opnieuw berekend als filter, boom of log verandert; de tabel krijgt er
+    /// een pagina van (`TablePage`), want met verwijderde branches zijn het er duizenden.
+    @State private var page = TablePage<BranchRow>()
+    /// Filter en "Verwijderde branches" van de rijen in `page`: een andere begint weer bovenaan,
+    /// een nieuwe boom of een dichtgeklapte repo houdt wat al geladen was.
+    @State private var shownQuery: ShownQuery?
+
+    private struct ShownQuery: Equatable {
+        let filter: BranchFilter
+        let showsRemoved: Bool
+    }
+
+    private var rows: [BranchRow] { page.all }
 
     private struct Query: Equatable {
         let filter: BranchFilter
@@ -34,9 +45,13 @@ struct BranchesView: View {
     }
 
     private func recompute() {
-        rows = BranchTree.rows(
-            trees: branches.trees, filter: filter, showRemoved: showsRemoved, collapsed: collapsed,
-            recentKinds: BranchTree.recentKinds(of: branches.log.pushes))
+        let query = ShownQuery(filter: filter, showsRemoved: showsRemoved)
+        page.show(
+            BranchTree.rows(
+                trees: branches.trees, filter: filter, showRemoved: showsRemoved, collapsed: collapsed,
+                recentKinds: BranchTree.recentKinds(of: branches.log.pushes)),
+            fromTop: shownQuery != query)
+        shownQuery = query
         if let selection, !rows.contains(where: { $0.id == selection }) { self.selection = nil }
     }
 
@@ -56,8 +71,9 @@ struct BranchesView: View {
 
     var body: some View {
         BranchesTable(
-            rows: rows, selection: $selection,
+            rows: page.shown, selection: $selection,
             toggle: toggle,
+            rowAppeared: { page.rowAppeared($0) },
             open: { branches.open($0) },
             filterAuthor: { filter.author = $0 }
         )
@@ -172,6 +188,8 @@ private struct BranchesTable: View {
     let rows: [BranchRow]
     @Binding var selection: BranchRow.ID?
     let toggle: (String) -> Void
+    /// Een rij kwam in beeld; bij een van de laatste komt de volgende pagina erbij.
+    let rowAppeared: (BranchRow.ID) -> Void
     let open: (URL) -> Void
     let filterAuthor: (String) -> Void
 
@@ -185,6 +203,9 @@ private struct BranchesTable: View {
         Table(rows, selection: $selection) {
             TableColumn("Branch") { row in
                 BranchNameCell(row: row) { toggle(row.treeId) }
+                    // Na de opmaak van de tabel, niet erin: anders is het een reentrante wijziging
+                    // van de NSTableView-delegate.
+                    .onAppear { Task { rowAppeared(row.id) } }
             }
             .width(min: 160, ideal: 240)
             TableColumn("Wie") { row in
