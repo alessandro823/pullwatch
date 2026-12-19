@@ -50,7 +50,10 @@ export default defineConfig({
 				de: { label: 'Deutsch', lang: 'de' },
 				fr: { label: 'Français', lang: 'fr' },
 			},
-			social: [{ icon: 'github', label: 'Pullwatch on GitHub', href: repository }],
+			social: [
+				{ icon: 'github', label: 'Pullwatch on GitHub', href: repository },
+				{ icon: 'heart', label: 'Sponsor Pullwatch', href: 'https://github.com/sponsors/alessandro823' },
+			],
 			editLink: { baseUrl: `${repository}/edit/main/site/` },
 			customCss: ['./src/styles/custom.css'],
 			credits: false,
@@ -89,6 +92,7 @@ export default defineConfig({
 					items: [
 						{ slug: 'privacy' },
 						{ slug: 'acknowledgements' },
+						{ slug: 'support' },
 						{ slug: 'agents' },
 						{ slug: 'faq' },
 						{ slug: 'troubleshooting' },
