@@ -17,7 +17,7 @@ let package = Package(
     dependencies: [
         // De officiële MCP Swift SDK, op een exacte release: JSON-RPC, de levenscyclus en de
         // transports komen daarvandaan, Pullwatch schrijft geen eigen protocollaag.
-        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.1"),
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "1.0.0"),
         // Het `Logger`-type dat het `Transport`-protocol van de SDK vraagt; dezelfde versie als de SDK
         // zelf gebruikt (Package.resolved legt hem vast).
         .package(url: "https://github.com/apple/swift-log.git", from: "1.6.0"),
